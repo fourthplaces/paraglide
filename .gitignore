@@ -1,0 +1,12 @@
+/target
+/.paraglide
+/.dotwork
+node_modules
+dist
+.DS_Store
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.*
+!.env.example

@@ -1,0 +1,13 @@
+target html
+
+import "./paraglide.pc" as pg
+
+/**
+ * Full-width Dark & Light showcase of Paraglide's 5 overlay primitives in context.
+ * @frame(x: 0, y: 0, width: 1280, height: 1060)
+ */
+public component ParaglideShowcase {
+  render div stage {
+    pg.ParaglideBoard board
+  }
+}

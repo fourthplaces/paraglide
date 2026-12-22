@@ -1,0 +1,1013 @@
+target html
+
+import "./tokens.pc" as t
+
+// ============================================================================
+// SHARED CHROME MIXINS
+// ============================================================================
+
+public style surfaceCard {
+  display: flex
+  flexDirection: column
+  boxSizing: border-box
+  background: t.bgSurface
+  color: t.inkPrimary
+  border: { width: 1px, style: solid, color: t.border }
+  radius: t.radiusLg
+  font: { family: t.fontSans, size: t.textBody }
+  shadow: { x: 0, y: 12px, blur: 32px, color: t.shadowDrawer }
+  overflow: hidden
+}
+
+public style stackCard {
+  display: flex
+  flexDirection: column
+  gap: t.s3
+  padding: t.s4
+  radius: t.radiusMd
+  background: t.bgSubtle
+  border: { width: 1px, style: solid, color: t.border }
+}
+
+public style rowCenter {
+  display: flex
+  alignItems: center
+  gap: t.s3
+}
+
+public style rowBetween {
+  display: flex
+  alignItems: center
+  justifyContent: space-between
+  gap: t.s3
+}
+
+public style statusBadgeBase {
+  display: inline-flex
+  alignItems: center
+  padding: { x: t.s2, y: t.s0 }
+  radius: t.radiusPill
+  font: { family: t.fontSans, size: t.textMicro, weight: 600 }
+}
+
+public style statusBadgeAsk {
+  display: inline-flex
+  alignItems: center
+  padding: { x: t.s2, y: t.s0 }
+  radius: t.radiusPill
+  background: t.statusAskSoft
+  color: t.statusAsk
+  font: { family: t.fontSans, size: t.textMicro, weight: 600 }
+}
+
+public style statusBadgeReady {
+  display: inline-flex
+  alignItems: center
+  padding: { x: t.s2, y: t.s0 }
+  radius: t.radiusPill
+  background: t.statusReadySoft
+  color: t.statusReady
+  font: { family: t.fontMono, size: t.textMicro, weight: 600 }
+}
+
+public style toolButtonBase {
+  display: inline-flex
+  alignItems: center
+  justifyContent: center
+  gap: t.s2
+  minHeight: t.hitTarget
+  padding: { x: t.s4, y: 0 }
+  radius: t.radiusMd
+  background: transparent
+  color: t.inkSecondary
+  border: { width: 1px, style: solid, color: transparent }
+  font: { family: t.fontSans, size: t.textBody, weight: 500 }
+  cursor: pointer
+  style variant hover {
+    background: t.bgWellHover
+    color: t.inkPrimary
+  }
+  style variant focus {
+    outline: { width: 2px, style: solid, color: t.accent }
+    outlineOffset: 1px
+  }
+}
+
+public style primaryActionBtn {
+  display: inline-flex
+  alignItems: center
+  justifyContent: center
+  gap: t.s2
+  minHeight: t.hitTarget
+  padding: { x: t.s5, y: 0 }
+  radius: t.radiusMd
+  background: t.inkPrimary
+  color: t.solidInk
+  border: { width: 1px, style: solid, color: transparent }
+  font: { family: t.fontSans, size: t.textBody, weight: 600 }
+  cursor: pointer
+  style variant hover {
+    background: t.solidBgHover
+  }
+  style variant focus {
+    outline: { width: 2px, style: solid, color: t.accent }
+    outlineOffset: 2px
+  }
+}
+
+public style pinCircle {
+  display: inline-flex
+  alignItems: center
+  justifyContent: center
+  width: 24px
+  height: 24px
+  radius: t.radiusPill
+  background: t.doodleSolid
+  color: t.inkOnAccent
+  font: { family: t.fontMono, size: t.textMicro, weight: 700 }
+}
+
+public style subtlePill {
+  display: inline-flex
+  alignItems: center
+  gap: t.s2
+  padding: { x: t.s3, y: t.s1 }
+  radius: t.radiusPill
+  background: t.bgWell
+  color: t.inkSecondary
+  border: { width: 1px, style: solid, color: t.borderHairline }
+  font: { family: t.fontMono, size: t.textMicro, weight: 500 }
+}
+
+// ============================================================================
+// 1. FLOATING CORNER TRIGGER ("Help & Feedback" Pill)
+// ============================================================================
+
+/**
+ * Calm floating corner trigger docked at bottom-right or top-right of any host UI.
+ * @frame(x: 40, y: 40, width: 240, height: 72)
+ */
+public component CornerTrigger {
+  prop label: string = "Feedback"
+  prop badgeText: string = "1 question"
+  prop hotkeyText: string = "⌘⇧."
+  variant state = idle | unread | capturing
+
+  render button triggerBtn(type: "button", aria-label: "Open Paraglide feedback channel") {
+    style extends rowCenter {
+      minHeight: t.hitTarget
+      padding: { x: t.s4, y: 0 }
+      radius: t.radiusPill
+      background: t.bgSurface
+      color: t.inkPrimary
+      border: { width: 1px, style: solid, color: t.borderStrong }
+      shadow: { x: 0, y: 8px, blur: 24px, color: t.shadowDock }
+      font: { family: t.fontSans, size: t.textBody, weight: 500 }
+      cursor: pointer
+    }
+    style variant hover {
+      background: t.bgElevated
+      border: { width: 1px, style: solid, color: t.accentBorder }
+    }
+    style variant focus {
+      outline: { width: 2px, style: solid, color: t.accent }
+      outlineOffset: 2px
+    }
+    style variant unread {
+      border: { width: 1px, style: solid, color: t.statusAskBorder }
+    }
+    style variant capturing {
+      background: t.doodleSolid
+      color: t.inkOnAccent
+      border: { width: 1px, style: solid, color: t.doodleSolid }
+    }
+
+    span statusDot {
+      style {
+        width: 8px
+        height: 8px
+        radius: t.radiusPill
+        background: t.accent
+        flexShrink: 0
+      }
+      style variant unread {
+        background: t.statusAsk
+      }
+      style variant capturing {
+        background: t.inkOnAccent
+      }
+    }
+
+    span labelEl {
+      text label
+    }
+
+    span unreadBadge {
+      style extends statusBadgeAsk {
+        display: none
+      }
+      style variant unread {
+        display: inline-flex
+      }
+      text badgeText
+    }
+
+    span shortcutHint {
+      style {
+        color: t.inkSecondary
+        font: { family: t.fontMono, size: t.textMicro }
+      }
+      style variant unread {
+        display: none
+      }
+      style variant capturing {
+        color: t.inkOnAccent
+      }
+      text hotkeyText
+    }
+  }
+}
+
+// ============================================================================
+// 2. FROZEN-VIEWPORT CAPTURE TOOLBAR (Highlight · Doodle · Solid Redact · Split)
+// ============================================================================
+
+/**
+ * Floating top-center toolbar active while the viewport is frozen for pointing & markup.
+ * @frame(x: 40, y: 140, width: 820, height: 84)
+ */
+public component CaptureToolbar {
+  prop activeCountLabel: string = "2 tickets"
+  prop privacyLabel: string = "Strict · Text only"
+  variant activeTool = pick | doodle | redact | pin
+  variant privacy = standard | strict
+
+  render div dock {
+    style extends rowCenter {
+      flexWrap: wrap
+      maxWidth: 100%
+      boxSizing: border-box
+      padding: { x: t.s3, y: t.s2 }
+      radius: t.radiusLg
+      background: t.bgSurface
+      color: t.inkPrimary
+      border: { width: 1px, style: solid, color: t.borderStrong }
+      shadow: { x: 0, y: 14px, blur: 36px, color: t.shadowDock }
+      font: { family: t.fontSans, size: t.textBody }
+    }
+
+    div strictPill {
+      style {
+        display: none
+        padding: { x: t.s3, y: t.s2 }
+        radius: t.radiusMd
+        background: t.statusStrictSoft
+        color: t.statusStrict
+        border: { width: 1px, style: solid, color: t.statusStrictBorder }
+        font: { family: t.fontMono, size: t.textMicro, weight: 600 }
+      }
+      style variant strict {
+        display: inline-flex
+        alignItems: center
+        gap: t.s2
+      }
+      text privacyLabel
+    }
+
+    button pickBtn(type: "button", aria-label: "Highlight UI element") {
+      style extends toolButtonBase
+      style variant pick {
+        background: t.accentSoft
+        color: t.accent
+        border: { width: 1px, style: solid, color: t.accentBorder }
+      }
+      text "Highlight"
+    }
+
+    button doodleBtn(type: "button", aria-label: "Doodle freehand") {
+      style extends toolButtonBase
+      style variant doodle {
+        background: t.doodleSoft
+        color: t.doodle
+        border: { width: 1px, style: solid, color: t.doodleBorder }
+      }
+      text "Doodle"
+    }
+
+    button redactBtn(type: "button", aria-label: "Solid-fill redact private region") {
+      style extends toolButtonBase
+      style variant redact {
+        background: t.bgWellActive
+        color: t.inkPrimary
+        border: { width: 1px, style: solid, color: t.borderStrong }
+      }
+      text "Redact"
+    }
+
+    button pinBtn(type: "button", aria-label: "Drop comment pin") {
+      style extends toolButtonBase
+      style variant pin {
+        background: t.accentSoft
+        color: t.accent
+        border: { width: 1px, style: solid, color: t.accentBorder }
+      }
+      text "Pin"
+    }
+
+    button addTicketBtn(type: "button", aria-label: "Add another separate ticket on this screen") {
+      style extends toolButtonBase {
+        color: t.inkPrimary
+        background: t.bgWell
+        border: { width: 1px, style: solid, color: t.borderHairline }
+      }
+      text "+ Split"
+    }
+
+    span batchBadge {
+      style extends subtlePill
+      text activeCountLabel
+    }
+
+    button cancelBtn(type: "button", aria-label: "Cancel capture") {
+      style extends toolButtonBase
+      text "Esc"
+    }
+
+    button reviewBtn(type: "button", aria-label: "Review consent preview and send") {
+      style extends primaryActionBtn
+      text "Review"
+    }
+  }
+}
+
+// ============================================================================
+// 3. LIVE ELEMENT HIGHLIGHT + ANCHORED PIN COMPOSER
+// ============================================================================
+
+/**
+ * Anchored pin composer floating next to a highlighted DOM / .pc element.
+ * @frame(x: 40, y: 260, width: 380, height: 260)
+ */
+public component PinComposerCard {
+  prop pinNumber: string = "1"
+  prop targetLabel: string = "CompareButton"
+  prop sourceHint: string = "compare.pc:42"
+  prop notePreview: string = "Clicking Compare on a 1-item folder flashes an empty panel."
+  variant splitMode = combined | separate
+
+  render div card {
+    style extends surfaceCard {
+      width: 100%
+      maxWidth: 368px
+    }
+
+    div header {
+      style extends rowBetween {
+        padding: { x: t.s4, y: t.s3 }
+        background: t.bgSubtle
+        borderBottom: { width: 1px, style: solid, color: t.borderHairline }
+      }
+
+      div targetMeta {
+        style extends rowCenter {
+          gap: t.s2
+        }
+
+        span pinBadge {
+          style extends pinCircle
+          text pinNumber
+        }
+
+        span targetName {
+          style {
+            color: t.inkPrimary
+            font: { family: t.fontSans, size: t.textBody, weight: 600 }
+          }
+          text targetLabel
+        }
+      }
+
+      span srcTag {
+        style extends subtlePill {
+          color: t.accent
+          background: t.accentSoft
+          border: { width: 1px, style: solid, color: t.accentBorder }
+        }
+        text sourceHint
+      }
+    }
+
+    div body {
+      style {
+        display: flex
+        flexDirection: column
+        gap: t.s3
+        padding: t.s4
+      }
+
+      div noteBox {
+        style {
+          minHeight: 72px
+          padding: t.s3
+          radius: t.radiusMd
+          background: t.bgWell
+          border: { width: 1px, style: solid, color: t.border }
+          color: t.inkPrimary
+          font: { family: t.fontSans, size: t.textBody }
+          lineHeight: 1.45
+        }
+        text notePreview
+      }
+
+      div footer {
+        style extends rowBetween
+
+        button splitToggle(type: "button", aria-label: "Toggle separate ticket") {
+          style extends toolButtonBase {
+            padding: { x: t.s3, y: 0 }
+            font: { family: t.fontSans, size: t.textCaption, weight: 500 }
+          }
+          style variant separate {
+            color: t.accent
+            background: t.accentSoft
+            border: { width: 1px, style: solid, color: t.accentBorder }
+          }
+          text "Separate ticket"
+        }
+
+        button doneBtn(type: "button", aria-label: "Save pin") {
+          style extends primaryActionBtn {
+            padding: { x: t.s4, y: 0 }
+          }
+          text "Done"
+        }
+      }
+    }
+  }
+}
+
+// ============================================================================
+// 4. PRE-SEND CONSENT PREVIEW SHEET (Every Byte Visible & Toggleable)
+// ============================================================================
+
+/**
+ * Explicit consent preview shown before any bytes leave the host app.
+ * @frame(x: 440, y: 260, width: 410, height: 470)
+ */
+public component ConsentPreviewSheet {
+  prop destinationText: string = "Public repo · fourthplaces/mothership"
+  prop attachmentPolicy: string = "Screenshots kept private behind Hub auth (deletable)"
+  prop redactionSummary: string = "2 solid-fill redactions baked into base image"
+  prop commitChip: string = "commit 72a16561"
+  prop routeChip: string = "route /folders/:id/compare"
+  prop targetChip: string = "target CompareButton"
+  prop errorsChip: string = "2 client errors (last 30s)"
+  prop submitLabel: string = "Send 2 tickets"
+  variant repoVisibility = privateRepo | publicRepo
+
+  render section sheet {
+    style extends surfaceCard {
+      width: 100%
+      maxWidth: 400px
+    }
+
+    div topBar {
+      style extends rowBetween {
+        padding: { x: t.s5, y: t.s4 }
+        borderBottom: { width: 1px, style: solid, color: t.borderHairline }
+      }
+
+      div headingGroup {
+        style {
+          display: flex
+          flexDirection: column
+          gap: t.s0
+        }
+
+        h2 title {
+          style {
+            margin: 0
+            color: t.inkPrimary
+            font: { family: t.fontSans, size: t.textTitle, weight: 600 }
+          }
+          text "Consent preview"
+        }
+
+        span sub {
+          style {
+            color: t.inkSecondary
+            font: { family: t.fontSans, size: t.textCaption }
+          }
+          text "Exact payload hashed & sent — toggle any item off"
+        }
+      }
+    }
+
+    div body {
+      style {
+        display: flex
+        flexDirection: column
+        gap: t.s4
+        padding: t.s5
+      }
+
+      div destBanner {
+        style {
+          display: flex
+          flexDirection: column
+          gap: t.s1
+          padding: t.s3
+          radius: t.radiusMd
+          background: t.bgSubtle
+          border: { width: 1px, style: solid, color: t.border }
+        }
+        style variant publicRepo {
+          background: t.statusAskSoft
+          border: { width: 1px, style: solid, color: t.statusAskBorder }
+        }
+
+        span destTitle {
+          style {
+            color: t.inkPrimary
+            font: { family: t.fontSans, size: t.textCaption, weight: 600 }
+          }
+          text destinationText
+        }
+
+        span destPolicy {
+          style {
+            color: t.inkSecondary
+            font: { family: t.fontSans, size: t.textMicro }
+          }
+          text attachmentPolicy
+        }
+      }
+
+      // Redacted Screenshot Preview Thumbnail
+      div shotFrame {
+        style {
+          position: relative
+          height: 112px
+          radius: t.radiusMd
+          background: t.bgCanvas
+          border: { width: 1px, style: solid, color: t.border }
+          padding: t.s3
+          display: flex
+          flexDirection: column
+          justifyContent: space-between
+        }
+
+        div mockBar {
+          style extends rowBetween
+
+          div redactedBlock {
+            style {
+              width: 124px
+              height: 18px
+              radius: t.radiusXs
+              background: t.redactFill
+              border: { width: 1px, style: solid, color: t.redactBorder }
+            }
+          }
+
+          span doodleRing {
+            style {
+              padding: { x: t.s2, y: t.s0 }
+              radius: t.radiusPill
+              background: t.doodleSolid
+              color: t.inkOnAccent
+              font: { family: t.fontMono, size: t.textMicro, weight: 600 }
+            }
+            text "#1 Compare"
+          }
+        }
+
+        span redactReceipt {
+          style {
+            color: t.inkSecondary
+            font: { family: t.fontMono, size: t.textMicro }
+          }
+          text redactionSummary
+        }
+      }
+
+      // Toggleable Context Chips
+      div chipGroup {
+        style {
+          display: flex
+          flexWrap: wrap
+          gap: t.s2
+        }
+
+        span c1 {
+          style extends subtlePill
+          text commitChip
+        }
+
+        span c2 {
+          style extends subtlePill
+          text routeChip
+        }
+
+        span c3 {
+          style extends subtlePill {
+            color: t.accent
+            background: t.accentSoft
+            border: { width: 1px, style: solid, color: t.accentBorder }
+          }
+          text targetChip
+        }
+
+        span c4 {
+          style extends subtlePill
+          text errorsChip
+        }
+      }
+    }
+
+    div footer {
+      style extends rowBetween {
+        padding: { x: t.s5, y: t.s4 }
+        background: t.bgSubtle
+        borderTop: { width: 1px, style: solid, color: t.borderHairline }
+      }
+
+      button backBtn(type: "button", aria-label: "Back to markup") {
+        style extends toolButtonBase
+        text "Back"
+      }
+
+      button sendBtn(type: "button", aria-label: "Confirm and send feedback") {
+        style extends primaryActionBtn
+        text submitLabel
+      }
+    }
+  }
+}
+
+// ============================================================================
+// 5. CALM TWO-WAY "HELP & FEEDBACK" DRAWER (Allowlisted Milestones & Replies)
+// ============================================================================
+
+/**
+ * Calm two-way reporter drawer: clarifying replies, Fractal-graded Draft PRs, and post-ship verification.
+ * @frame(x: 880, y: 40, width: 410, height: 690)
+ */
+public component FeedbackDrawer {
+  prop appTitle: string = "Feedback · Omono"
+  prop openCountText: string = "3 active"
+
+  render aside drawer {
+    style extends surfaceCard {
+      width: 100%
+      maxWidth: t.drawerW
+    }
+
+    div header {
+      style extends rowBetween {
+        padding: { x: t.s5, y: t.s4 }
+        borderBottom: { width: 1px, style: solid, color: t.borderHairline }
+      }
+
+      div titleWrap {
+        style extends rowCenter {
+          gap: t.s2
+        }
+
+        h2 heading {
+          style {
+            margin: 0
+            color: t.inkPrimary
+            font: { family: t.fontSans, size: t.textTitle, weight: 600 }
+          }
+          text appTitle
+        }
+
+        span countChip {
+          style extends subtlePill
+          text openCountText
+        }
+      }
+
+      button newBtn(type: "button", aria-label: "Start visual feedback capture") {
+        style extends primaryActionBtn {
+          padding: { x: t.s4, y: 0 }
+        }
+        text "+ New"
+      }
+    }
+
+    div threadList {
+      style {
+        display: flex
+        flexDirection: column
+        gap: t.s4
+        padding: t.s4
+      }
+
+      // CARD 1 — Needs Your Reply
+      article cardAsk {
+        style extends stackCard {
+          background: t.bgElevated
+          border: { width: 1px, style: solid, color: t.statusAskBorder }
+        }
+
+        div cardAskHead {
+          style extends rowBetween
+
+          span askStatus {
+            style extends statusBadgeAsk
+            text "Needs your reply"
+          }
+
+          span askRef {
+            style {
+              color: t.inkSecondary
+              font: { family: t.fontMono, size: t.textMicro }
+            }
+            text "#412"
+          }
+        }
+
+        p askTitle {
+          style {
+            margin: 0
+            color: t.inkPrimary
+            font: { family: t.fontSans, size: t.textBody, weight: 600 }
+          }
+          text "Search stays stale after switching folders"
+        }
+
+        p askPrompt {
+          style {
+            margin: 0
+            padding: t.s3
+            radius: t.radiusSm
+            background: t.bgSubtle
+            color: t.inkSecondary
+            font: { family: t.fontSans, size: t.textCaption }
+            lineHeight: 1.45
+          }
+          text "When you switch folders, does the search box keep the old text, or clear while showing stale results?"
+        }
+
+        div askActions {
+          style extends rowBetween
+
+          button probeBtn(type: "button", aria-label: "Share redacted client errors") {
+            style extends toolButtonBase {
+              padding: { x: t.s3, y: 0 }
+              background: t.bgWell
+              border: { width: 1px, style: solid, color: t.border }
+              font: { family: t.fontSans, size: t.textCaption, weight: 500 }
+            }
+            text "Share recent errors"
+          }
+
+          button replyBtn(type: "button", aria-label: "Reply to clarifying question") {
+            style extends primaryActionBtn {
+              padding: { x: t.s4, y: 0 }
+            }
+            text "Reply"
+          }
+        }
+      }
+
+      // CARD 2 — Draft PR Ready + SHA-Bound Fractal Grade
+      article cardPr {
+        style extends stackCard
+
+        div cardPrHead {
+          style extends rowBetween
+
+          span prStatus {
+            style extends statusBadgeBase {
+              background: t.accentSoft
+              color: t.accent
+            }
+            text "Draft PR ready · Review"
+          }
+
+          span gradeBadge {
+            style extends statusBadgeReady
+            text "Fractal 9.4/11"
+          }
+        }
+
+        p prTitle {
+          style {
+            margin: 0
+            color: t.inkPrimary
+            font: { family: t.fontSans, size: t.textBody, weight: 600 }
+          }
+          text "Compare flashes empty on 1-item folder"
+        }
+
+        div prFooter {
+          style extends rowBetween
+
+          span prMeta {
+            style {
+              color: t.inkSecondary
+              font: { family: t.fontMono, size: t.textMicro }
+            }
+            text "PR #415 · checks green"
+          }
+
+          button redactShotBtn(type: "button", aria-label: "Delete attached screenshot") {
+            style extends toolButtonBase {
+              padding: { x: t.s3, y: 0 }
+              font: { family: t.fontSans, size: t.textMicro, weight: 500 }
+            }
+            text "Delete shot"
+          }
+        }
+      }
+
+      // CARD 3 — Live in Reporter's Build (Recursive Check)
+      article cardShipped {
+        style extends stackCard {
+          border: { width: 1px, style: solid, color: t.statusReadyBorder }
+        }
+
+        div shippedHead {
+          style extends rowBetween
+
+          span shippedBadge {
+            style extends statusBadgeReady {
+              font: { family: t.fontSans, size: t.textMicro, weight: 600 }
+            }
+            text "Live in your build"
+          }
+
+          span shippedVer {
+            style {
+              color: t.inkSecondary
+              font: { family: t.fontMono, size: t.textMicro }
+            }
+            text "v0.4.2"
+          }
+        }
+
+        p shippedTitle {
+          style {
+            margin: 0
+            color: t.inkPrimary
+            font: { family: t.fontSans, size: t.textBody, weight: 600 }
+          }
+          text "Keyboard focus trapped in folder rename popover"
+        }
+
+        div verifyActions {
+          style extends rowBetween
+
+          button stillBrokenBtn(type: "button", aria-label: "Follow up — still broken") {
+            style extends toolButtonBase {
+              padding: { x: t.s3, y: 0 }
+              border: { width: 1px, style: solid, color: t.border }
+              font: { family: t.fontSans, size: t.textCaption, weight: 500 }
+            }
+            text "Still broken"
+          }
+
+          button fixedBtn(type: "button", aria-label: "Confirm fix looks good") {
+            style extends toolButtonBase {
+              background: t.statusReadySoft
+              color: t.statusReady
+              border: { width: 1px, style: solid, color: t.statusReadyBorder }
+              font: { family: t.fontSans, size: t.textCaption, weight: 600 }
+            }
+            text "Looks fixed"
+          }
+        }
+      }
+    }
+  }
+}
+
+// ============================================================================
+// 6. FULL IN-CONTEXT DESIGN BOARD (Dark & Light Parity Preview)
+// ============================================================================
+
+/**
+ * Full-system board showing Paraglide floating over a live app surface + drawer & consent sheet.
+ * @frame(x: 40, y: 780, width: 1280, height: 1060)
+ */
+public component ParaglideBoard {
+  render div board {
+    style {
+      display: flex
+      flexDirection: column
+      gap: t.s6
+      padding: t.s7
+      background: t.bgCanvas
+      color: t.inkPrimary
+      font: { family: t.fontSans, size: t.textBody }
+      boxSizing: border-box
+    }
+
+    div triggerStrip {
+      style extends rowBetween {
+        flexWrap: wrap
+      }
+
+      CornerTrigger idleTrigger(state: "idle")
+      CornerTrigger unreadTrigger(state: "unread")
+      CornerTrigger capturingTrigger(state: "capturing", label: "Capturing", hotkeyText: "Esc")
+    }
+
+    CaptureToolbar toolbar(activeTool: "doodle", privacy: "strict")
+
+    div workspaceGrid {
+      style {
+        display: flex
+        flexWrap: wrap
+        alignItems: flex-start
+        gap: t.s6
+      }
+
+      // Left column: Simulated host screen with highlighted target + solid redaction + anchored pin
+      div hostStage {
+        style {
+          display: flex
+          flexDirection: column
+          gap: t.s5
+          flex: "1 1 380px"
+          minWidth: 320px
+        }
+
+        div mockHostWindow {
+          style extends surfaceCard {
+            padding: t.s5
+            gap: t.s4
+            background: t.bgSubtle
+          }
+
+          div mockHostHeader {
+            style extends rowBetween
+
+            div redactedFolderName {
+              style {
+                display: inline-flex
+                alignItems: center
+                padding: { x: t.s3, y: t.s1 }
+                radius: t.radiusXs
+                background: t.redactFill
+                color: t.inkOnAccent
+                border: { width: 1px, style: solid, color: t.redactBorder }
+                font: { family: t.fontMono, size: t.textMicro }
+              }
+              text "REDACTED"
+            }
+
+            div highlightedControl {
+              style {
+                display: inline-flex
+                alignItems: center
+                gap: t.s2
+                padding: { x: t.s4, y: t.s2 }
+                radius: t.radiusMd
+                background: t.accentSoft
+                color: t.accent
+                border: { width: 2px, style: solid, color: t.accent }
+                font: { family: t.fontSans, size: t.textBody, weight: 600 }
+              }
+              text "Compare"
+            }
+          }
+
+          div doodleEmptyPanel {
+            style {
+              display: flex
+              alignItems: center
+              justifyContent: space-between
+              padding: t.s5
+              radius: t.radiusMd
+              background: t.bgCanvas
+              border: { width: 2px, style: dashed, color: t.doodle }
+            }
+
+            span emptyHint {
+              style {
+                color: t.inkSecondary
+                font: { family: t.fontSans, size: t.textCaption }
+              }
+              text "Empty panel flash — circled by doodle"
+            }
+
+            span pinMarker {
+              style extends pinCircle
+              text "1"
+            }
+          }
+        }
+
+        PinComposerCard pin1(splitMode: "separate")
+      }
+
+      ConsentPreviewSheet consent(repoVisibility: "publicRepo")
+
+      FeedbackDrawer drawer
+    }
+  }
+}

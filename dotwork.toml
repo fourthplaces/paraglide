@@ -1,0 +1,10 @@
+# Dotwork project configuration for Paraglide UI designs.
+
+[paperclip]
+dirs = [
+  "pc",
+]
+tokens_entry = "pc/tokens.pc"
+target = "dom"
+token_prefix = "pg"
+emit_dts = true

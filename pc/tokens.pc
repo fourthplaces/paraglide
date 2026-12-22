@@ -1,0 +1,143 @@
+target any
+
+/**
+ * Paper Daylight light theme — harmonizes over Omono's calm editorial daylight UI.
+ */
+public variant light
+
+/**
+ * Paraglide Design Tokens (Obsidian Slate default + Paper Daylight `light` variant).
+ * High-contrast WCAG AA + APCA calibrated, calm architectural overlay chrome.
+ */
+public token {
+  // Surfaces & Elevation
+  bgCanvas: #0c0f14
+  bgSurface: #151921
+  bgElevated: #1d232e
+  bgSubtle: #11151c
+  bgWell: rgba(255, 255, 255, 0.055)
+  bgWellHover: rgba(255, 255, 255, 0.1)
+  bgWellActive: rgba(255, 255, 255, 0.15)
+  bgBackdrop: rgba(8, 10, 14, 0.58)
+
+  // Borders & Shadows
+  borderHairline: rgba(255, 255, 255, 0.14)
+  border: rgba(255, 255, 255, 0.18)
+  borderStrong: rgba(255, 255, 255, 0.26)
+  shadowDock: rgba(0, 0, 0, 0.48)
+  shadowDrawer: rgba(0, 0, 0, 0.56)
+
+  // Ink Hierarchy (APCA >= 75 on bgSurface / bgSubtle)
+  inkPrimary: #f3f6fa
+  inkSecondary: #c8d1de
+  inkMuted: #a8b4c4
+  inkOnAccent: #ffffff
+
+  // Semantic Accents
+  accent: #7ab3ff
+  accentSoft: rgba(122, 179, 255, 0.16)
+  accentBorder: rgba(122, 179, 255, 0.44)
+
+  // Markup / Doodle Ink (solid vermilion >= 5.2:1 with white + crisp label ink)
+  doodleSolid: #c93214
+  doodle: #ff8566
+  doodleSoft: rgba(255, 133, 102, 0.16)
+  doodleBorder: rgba(255, 133, 102, 0.48)
+
+  // Solid-Fill Redaction Ink (opaque, never reversible blur)
+  redactFill: #05070a
+  redactBorder: rgba(243, 246, 250, 0.34)
+
+  // Honest Milestone Status Palette
+  statusReady: #5cd49b
+  statusReadySoft: rgba(92, 212, 155, 0.15)
+  statusReadyBorder: rgba(92, 212, 155, 0.38)
+
+  statusAsk: #f0c373
+  statusAskSoft: rgba(240, 195, 115, 0.16)
+  statusAskBorder: rgba(240, 195, 115, 0.42)
+
+  statusStrict: #d2b4f8
+  statusStrictSoft: rgba(210, 180, 248, 0.16)
+  statusStrictBorder: rgba(210, 180, 248, 0.4)
+
+  // Primary Solid Action (background reuses `inkPrimary`)
+  solidBgHover: #ffffff
+  solidInk: #090c11
+
+  // Typography
+  fontSans: "Geist", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif
+  fontMono: "Geist Mono", ui-monospace, "SF Mono", SFMono-Regular, monospace
+  textMicro: 11px
+  textCaption: 12px
+  textBody: 13px
+  textTitle: 15px
+
+  // Spacing Scale
+  s0: 2px
+  s1: 4px
+  s2: 6px
+  s3: 8px
+  s4: 12px
+  s5: 16px
+  s6: 20px
+  s7: 24px
+
+  // Radii & Controls
+  radiusXs: 3px
+  radiusSm: 6px
+  radiusMd: 10px
+  radiusLg: 14px
+  radiusPill: 999px
+  hitTarget: 44px
+  drawerW: 388px
+}
+
+token variant light {
+  bgCanvas: #f4f3ef
+  bgSurface: #ffffff
+  bgElevated: #faf9f5
+  bgSubtle: #f0efe9
+  bgWell: rgba(17, 20, 26, 0.045)
+  bgWellHover: rgba(17, 20, 26, 0.085)
+  bgWellActive: rgba(17, 20, 26, 0.13)
+  bgBackdrop: rgba(17, 20, 26, 0.28)
+
+  borderHairline: rgba(17, 20, 26, 0.1)
+  border: rgba(17, 20, 26, 0.16)
+  borderStrong: rgba(17, 20, 26, 0.26)
+  shadowDock: rgba(17, 20, 26, 0.14)
+  shadowDrawer: rgba(17, 20, 26, 0.18)
+
+  inkPrimary: #11151d
+  inkSecondary: #303846
+  inkMuted: #4b5565
+  inkOnAccent: #ffffff
+
+  accent: #1d4ed8
+  accentSoft: rgba(29, 78, 216, 0.1)
+  accentBorder: rgba(29, 78, 216, 0.34)
+
+  doodleSolid: #b92b0e
+  doodle: #b92b0e
+  doodleSoft: rgba(185, 43, 14, 0.1)
+  doodleBorder: rgba(185, 43, 14, 0.38)
+
+  redactFill: #11151d
+  redactBorder: rgba(17, 21, 29, 0.45)
+
+  statusReady: #166534
+  statusReadySoft: rgba(22, 101, 52, 0.11)
+  statusReadyBorder: rgba(22, 101, 52, 0.34)
+
+  statusAsk: #92400e
+  statusAskSoft: rgba(146, 64, 14, 0.11)
+  statusAskBorder: rgba(146, 64, 14, 0.34)
+
+  statusStrict: #5b21b6
+  statusStrictSoft: rgba(91, 33, 182, 0.1)
+  statusStrictBorder: rgba(91, 33, 182, 0.32)
+
+  solidBgHover: #232938
+  solidInk: #ffffff
+}

@@ -1,0 +1,15 @@
+{
+  "name": "@fourthplaces/paraglide",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js",
+    "./vite": "./src/vite.js",
+    "./pc/*": "./src/pc/*"
+  },
+  "dependencies": {
+    "@dotwork/pc-dom": "file:../../../dotwork/libs/pc-dom",
+    "@fourthplaces/machine-runtime": "file:../../../tinkertank/libs/runtime"
+  }
+}

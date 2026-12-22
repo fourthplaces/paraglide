@@ -1,77 +1,73 @@
 target any
 
 /**
- * Paper Daylight light theme — harmonizes over Omono's calm editorial daylight UI.
+ * Paper Daylight light theme — warm gallery paper & charcoal ink (harmonizes over Omono).
  */
 public variant light
 
 /**
- * Paraglide Design Tokens (Obsidian Slate default + Paper Daylight `light` variant).
- * High-contrast WCAG AA + APCA calibrated, calm architectural overlay chrome.
+ * Paraglide Calm Design Tokens — Obsidian Charcoal (default) & Warm Paper (`light`).
+ * Restrained ink hierarchy, whisper hairlines, earthy editorial markup ink, zero loud chrome.
  */
 public token {
-  // Surfaces & Elevation
-  bgCanvas: #0c0f14
-  bgSurface: #151921
-  bgElevated: #1d232e
-  bgSubtle: #11151c
-  bgWell: rgba(255, 255, 255, 0.055)
-  bgWellHover: rgba(255, 255, 255, 0.1)
-  bgWellActive: rgba(255, 255, 255, 0.15)
-  bgBackdrop: rgba(8, 10, 14, 0.58)
+  // Surfaces (quiet, low-contrast elevation ladder)
+  bgApp: #0e1014
+  bgCanvas: #12151a
+  bgSurface: #181b22
+  bgSubtle: #14171d
+  bgWell: rgba(255, 255, 255, 0.04)
+  bgWellHover: rgba(255, 255, 255, 0.075)
+  bgWellActive: rgba(255, 255, 255, 0.11)
+  bgScrim: rgba(10, 12, 16, 0.42)
+  bgFrost: rgba(24, 27, 34, 0.94)
+  cueSurface: #354f6c
 
-  // Borders & Shadows
-  borderHairline: rgba(255, 255, 255, 0.14)
-  border: rgba(255, 255, 255, 0.18)
-  borderStrong: rgba(255, 255, 255, 0.26)
-  shadowDock: rgba(0, 0, 0, 0.48)
-  shadowDrawer: rgba(0, 0, 0, 0.56)
+  // Hairlines & Soft Shadows
+  hairline: rgba(255, 255, 255, 0.09)
+  border: rgba(255, 255, 255, 0.14)
+  borderStrong: rgba(255, 255, 255, 0.22)
+  shadowSoft: rgba(0, 0, 0, 0.34)
+  shadowFloat: rgba(0, 0, 0, 0.46)
 
-  // Ink Hierarchy (APCA >= 75 on bgSurface / bgSubtle)
-  inkPrimary: #f3f6fa
-  inkSecondary: #c8d1de
-  inkMuted: #a8b4c4
-  inkOnAccent: #ffffff
+  // Ink Ladder
+  inkPrimary: #eceff4
+  inkSecondary: #d9dfe7
+  inkMuted: #c6cfdc
+  inkOnDark: #ffffff
+  inkOnSolid: #08090a
 
-  // Semantic Accents
-  accent: #7ab3ff
-  accentSoft: rgba(122, 179, 255, 0.16)
-  accentBorder: rgba(122, 179, 255, 0.44)
+  // Restrained Accent (calm slate-blue for element highlight)
+  accent: #b2d4fa
+  accentSoft: rgba(130, 174, 224, 0.12)
+  accentBorder: rgba(130, 174, 224, 0.36)
 
-  // Markup / Doodle Ink (solid vermilion >= 5.2:1 with white + crisp label ink)
-  doodleSolid: #c93214
-  doodle: #ff8566
-  doodleSoft: rgba(255, 133, 102, 0.16)
-  doodleBorder: rgba(255, 133, 102, 0.48)
+  // Editorial Terracotta Ink (for doodles & numbered pins — unmistakable, never neon)
+  markSolid: #b5452e
+  markInk: #e4846e
+  markSoft: rgba(228, 132, 110, 0.12)
+  markBorder: rgba(228, 132, 110, 0.4)
 
-  // Solid-Fill Redaction Ink (opaque, never reversible blur)
-  redactFill: #05070a
-  redactBorder: rgba(243, 246, 250, 0.34)
+  // Solid-Fill Redaction (irreversible opaque bar)
+  redactFill: #000000
+  redactBorder: rgba(236, 239, 244, 0.24)
 
-  // Honest Milestone Status Palette
-  statusReady: #5cd49b
-  statusReadySoft: rgba(92, 212, 155, 0.15)
-  statusReadyBorder: rgba(92, 212, 155, 0.38)
+  // Quiet Status Dots & Text (muted sage, warm ochre, soft lavender)
+  dotReady: #6ec498
+  dotAsk: #e2b870
+  dotStrict: #bda3e6
 
-  statusAsk: #f0c373
-  statusAskSoft: rgba(240, 195, 115, 0.16)
-  statusAskBorder: rgba(240, 195, 115, 0.42)
-
-  statusStrict: #d2b4f8
-  statusStrictSoft: rgba(210, 180, 248, 0.16)
-  statusStrictBorder: rgba(210, 180, 248, 0.4)
-
-  // Primary Solid Action (background reuses `inkPrimary`)
-  solidBgHover: #ffffff
-  solidInk: #090c11
+  // Solid Primary Button hover
+  solidHover: #ffffff
 
   // Typography
   fontSans: "Geist", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif
   fontMono: "Geist Mono", ui-monospace, "SF Mono", SFMono-Regular, monospace
-  textMicro: 11px
-  textCaption: 12px
-  textBody: 13px
-  textTitle: 15px
+  fontEditorial: Georgia, "Times New Roman", serif
+  textMicro: 13px
+  textCaption: 14px
+  textBody: 15px
+  textTitle: 16px
+  textHeading: 19px
 
   // Spacing Scale
   s0: 2px
@@ -82,62 +78,63 @@ public token {
   s5: 16px
   s6: 20px
   s7: 24px
+  s8: 32px
 
   // Radii & Controls
-  radiusXs: 3px
-  radiusSm: 6px
-  radiusMd: 10px
-  radiusLg: 14px
+  radiusXs: 4px
+  radiusSm: 8px
+  radiusMd: 12px
+  radiusLg: 16px
   radiusPill: 999px
   hitTarget: 44px
-  drawerW: 388px
+
+  // Overlay Stacking Layers
+  zPin: 2
+  zDock: 3
+  zNote: 4
+  zScrim: 5
+  zOverlay: 2147483640
 }
 
 token variant light {
-  bgCanvas: #f4f3ef
+  bgApp: #f3f1ec
+  bgCanvas: #f7f6f2
   bgSurface: #ffffff
-  bgElevated: #faf9f5
-  bgSubtle: #f0efe9
-  bgWell: rgba(17, 20, 26, 0.045)
-  bgWellHover: rgba(17, 20, 26, 0.085)
-  bgWellActive: rgba(17, 20, 26, 0.13)
-  bgBackdrop: rgba(17, 20, 26, 0.28)
+  bgSubtle: #f5f3ee
+  bgWell: rgba(22, 25, 32, 0.04)
+  bgWellHover: rgba(22, 25, 32, 0.075)
+  bgWellActive: rgba(22, 25, 32, 0.11)
+  bgScrim: rgba(22, 25, 32, 0.22)
+  bgFrost: rgba(255, 255, 255, 0.94)
+  cueSurface: #deecfb
 
-  borderHairline: rgba(17, 20, 26, 0.1)
-  border: rgba(17, 20, 26, 0.16)
-  borderStrong: rgba(17, 20, 26, 0.26)
-  shadowDock: rgba(17, 20, 26, 0.14)
-  shadowDrawer: rgba(17, 20, 26, 0.18)
+  hairline: rgba(22, 25, 32, 0.08)
+  border: rgba(22, 25, 32, 0.13)
+  borderStrong: rgba(22, 25, 32, 0.22)
+  shadowSoft: rgba(22, 25, 32, 0.08)
+  shadowFloat: rgba(22, 25, 32, 0.14)
 
-  inkPrimary: #11151d
-  inkSecondary: #303846
-  inkMuted: #4b5565
-  inkOnAccent: #ffffff
+  inkPrimary: #191c23
+  inkSecondary: #393d44
+  inkMuted: #44474f
+  inkOnDark: #ffffff
+  inkOnSolid: #ffffff
 
-  accent: #1d4ed8
-  accentSoft: rgba(29, 78, 216, 0.1)
-  accentBorder: rgba(29, 78, 216, 0.34)
+  accent: #24558f
+  accentSoft: rgba(36, 85, 143, 0.09)
+  accentBorder: rgba(36, 85, 143, 0.3)
 
-  doodleSolid: #b92b0e
-  doodle: #b92b0e
-  doodleSoft: rgba(185, 43, 14, 0.1)
-  doodleBorder: rgba(185, 43, 14, 0.38)
+  markSolid: #a83c26
+  markInk: #a83c26
+  markSoft: rgba(168, 60, 38, 0.09)
+  markBorder: rgba(168, 60, 38, 0.32)
 
-  redactFill: #11151d
-  redactBorder: rgba(17, 21, 29, 0.45)
+  redactFill: #000000
+  redactBorder: rgba(25, 28, 35, 0.35)
 
-  statusReady: #166534
-  statusReadySoft: rgba(22, 101, 52, 0.11)
-  statusReadyBorder: rgba(22, 101, 52, 0.34)
+  dotReady: #1e6e45
+  dotAsk: #8f5b12
+  dotStrict: #5e3b94
 
-  statusAsk: #92400e
-  statusAskSoft: rgba(146, 64, 14, 0.11)
-  statusAskBorder: rgba(146, 64, 14, 0.34)
-
-  statusStrict: #5b21b6
-  statusStrictSoft: rgba(91, 33, 182, 0.1)
-  statusStrictBorder: rgba(91, 33, 182, 0.32)
-
-  solidBgHover: #232938
-  solidInk: #ffffff
+  solidHover: #2a2f3b
 }

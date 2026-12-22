@@ -1,0 +1,95 @@
+context overlay (layer: app, reaches: [host]) {
+  struct SpotInfo {
+    label: string,
+    detail: string,
+    pcId: string,
+    srcHint: string,
+    selector: string,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+  }
+
+  struct OverlayUi {
+    isIdle: bool,
+    isTapping: bool,
+    isComposing: bool,
+    isSubmitting: bool,
+    isConfirming: bool,
+    showCue: bool,
+    cueMessage: string,
+    closableCue: bool,
+    confirmationCue: bool,
+    comment: string,
+    submitLabel: string,
+    hideSpots: bool,
+    requireComment: bool,
+    canSubmit: bool,
+    submittedCount: u64,
+    errorMessage: string,
+  }
+
+  in openClicked
+  in exitClicked
+  in privacyChanged(strict: bool)
+  in spotTapped(spot: SpotInfo)
+  in commentEdited(value: string)
+  in cancelClicked
+  in submitClicked
+
+  pub fact submissionSucceeded(caseId: string)
+
+  machine flow {
+    data {
+      strict: bool = false
+      devMode: bool = true
+      submittedCount: u64 = 0
+      lastError: string = ""
+    }
+
+    states initial idle {
+      idle {
+        on privacyChanged -> stay set { strict: ev.strict }
+        on openClicked -> tapping | composing
+      }
+
+      tapping {
+        on privacyChanged -> stay set { strict: ev.strict }
+        on exitClicked -> idle set { lastError: "" }
+        on spotTapped -> composing
+      }
+
+      composing(spot: SpotInfo? = null, comment: string = "") {
+        on privacyChanged -> stay set { strict: ev.strict }
+        on commentEdited -> stay set { comment: ev.value }
+        on cancelClicked -> idle set { lastError: "" }
+        on exitClicked -> idle set { lastError: "" }
+        on submitClicked when ui.canSubmit -> submitting
+      }
+
+      submitting(spot: SpotInfo? = null, comment: string = "") {
+        on sendFeedback.ok -> confirming emit pub submissionSucceeded(caseId)
+        on sendFeedback.fail -> composing
+      }
+
+      confirming {
+        after 3s -> idle
+        on privacyChanged -> stay set { strict: ev.strict }
+        on openClicked -> tapping | composing
+      }
+    }
+
+    property "exitClicked always returns to idle"
+    property "empty comment never enters submitting"
+    property "submitting ok exits feedback mode and increments submittedCount"
+  }
+
+  pub view ui: OverlayUi reads flow
+
+  effect sendFeedback (in: submitting, concurrency: leading, deadline: 15s, uses: [host]) {
+    on enter submitting
+    ok (caseId: string)
+    fail (message: string)
+  }
+}

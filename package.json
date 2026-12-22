@@ -1,0 +1,10 @@
+{
+  "name": "paraglide-workspace",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "demo": "npm --prefix examples/demo-app run dev"
+  }
+}

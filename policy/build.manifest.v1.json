@@ -1,0 +1,9 @@
+{
+  "schema": "rail.build.v1",
+  "rail": "paraglide",
+  "artifacts": [
+    { "file": "trust.toml", "sha256": "sha256:6d170d9920ea0d41d45936c5863b4d040a0ed2edc5b0818ac302e65f86f3040a" },
+    { "file": "topology.v1.json", "sha256": "sha256:7e8c895c3fb6dea1c11f872a883161a74db6b0201e812ee2fbccb75b117b5449" },
+    { "file": "store_policy.json", "sha256": "sha256:1169d8530852bef8e6bc125adde7079204ed30c666f5a10114b5181f2bebbbd3" }
+  ]
+}

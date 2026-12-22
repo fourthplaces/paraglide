@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "tables": {
+    "submissions": {
+      "table": "submissions",
+      "owner_column": "principal_id",
+      "cas_column": "rev",
+      "allow_delete": false
+    }
+  }
+}

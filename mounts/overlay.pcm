@@ -1,0 +1,28 @@
+mount OverlayRoot to overlay.flow {
+  when ui.isIdle mount CornerDock at corner {
+    mount CornerTrigger at content {
+      on opened -> openClicked
+    }
+  }
+
+  when ui.showCue mount CueDock at cue {
+    mount PointCue at content {
+      message <- ui.cueMessage
+      closable <- ui.closableCue
+      confirmation <- ui.confirmationCue
+      on exited -> exitClicked
+    }
+  }
+
+  when ui.isComposing mount ComposerScrim at composer {
+    mount FeedbackComposer at content {
+      comment <- ui.comment
+      submitLabel <- ui.submitLabel
+      strict <- ui.hideSpots
+      requireComment <- ui.requireComment
+      on commentChanged -> commentEdited
+      on cancelled -> cancelClicked
+      on submitted -> submitClicked
+    }
+  }
+}

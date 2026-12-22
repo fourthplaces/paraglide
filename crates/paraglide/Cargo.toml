@@ -1,0 +1,23 @@
+[package]
+name = "paraglide"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Framework-free visual feedback channel and Honeycomb-coordinated ticket-to-graded-PR flywheel."
+
+[dependencies]
+axum = "0.8"
+clap = { version = "4", features = ["derive", "env"] }
+hex = "0.4"
+honeycomb-core = { path = "../../../honeycomb/crates/honeycomb-core" }
+honeycomb-store-sqlite = { path = "../../../honeycomb/crates/honeycomb-store-sqlite" }
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "sync", "time", "io-util", "io-std", "signal", "process"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+
+[dev-dependencies]
+tempfile = "3"

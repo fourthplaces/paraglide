@@ -1,0 +1,525 @@
+{
+  "components": {
+    "CaptureShield": {
+      "ports": {},
+      "public": true,
+      "source": "pc/runtime.pc"
+    },
+    "ComposerScrim": {
+      "ports": {
+        "content": {
+          "kind": "slot"
+        }
+      },
+      "public": true,
+      "source": "pc/runtime.pc"
+    },
+    "CornerDock": {
+      "ports": {
+        "content": {
+          "kind": "slot"
+        }
+      },
+      "public": true,
+      "source": "pc/runtime.pc"
+    },
+    "CornerTrigger": {
+      "ports": {
+        "label": {
+          "kind": "prop"
+        },
+        "opened": {
+          "event": "press",
+          "kind": "signal",
+          "param_order": [],
+          "params": {},
+          "required": true
+        }
+      },
+      "public": true,
+      "source": "/Users/craig/Developer/fourthplaces/paraglide/pc/paraglide.pc"
+    },
+    "CorridorMap": {
+      "ports": {
+        "thumbnail": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        }
+      },
+      "public": true,
+      "source": "/Users/craig/Developer/fourthplaces/paraglide/pc/host.pc"
+    },
+    "CueDock": {
+      "ports": {
+        "content": {
+          "kind": "slot"
+        }
+      },
+      "public": true,
+      "source": "pc/runtime.pc"
+    },
+    "DemoPageShell": {
+      "ports": {
+        "content": {
+          "kind": "slot"
+        }
+      },
+      "public": true,
+      "source": "pc/runtime.pc"
+    },
+    "DoodleLayer": {
+      "ports": {},
+      "public": true,
+      "source": "pc/runtime.pc"
+    },
+    "EditablePin": {
+      "ports": {
+        "align": {
+          "kind": "variant",
+          "states": [
+            "center",
+            "start",
+            "end"
+          ]
+        },
+        "note": {
+          "kind": "prop"
+        },
+        "number": {
+          "kind": "prop"
+        },
+        "removeFocused": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
+        "removeLabel": {
+          "kind": "prop"
+        },
+        "removed": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
+        "selectFocused": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
+        "selectLabel": {
+          "kind": "prop"
+        },
+        "selected": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
+        "startSelected": {
+          "kind": "prop"
+        }
+      },
+      "public": true,
+      "source": "/Users/craig/Developer/fourthplaces/paraglide/pc/paraglide.pc"
+    },
+    "FeedbackComposer": {
+      "ports": {
+        "blank": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
+        "cancelFocused": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
+        "cancelled": {
+          "event": "change",
+          "kind": "signal",
+          "param_order": [],
+          "params": {},
+          "required": true
+        },
+        "comment": {
+          "kind": "prop"
+        },
+        "commentChanged": {
+          "event": "input",
+          "kind": "signal",
+          "param_order": [
+            "value"
+          ],
+          "params": {
+            "value": "string"
+          },
+          "required": true
+        },
+        "requireComment": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
+        "sendFocused": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
+        "spotItems": {
+          "kind": "slot"
+        },
+        "strict": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
+        "submitLabel": {
+          "kind": "prop"
+        },
+        "submitted": {
+          "event": "change",
+          "kind": "signal",
+          "param_order": [],
+          "params": {},
+          "required": true
+        }
+      },
+      "public": true,
+      "source": "/Users/craig/Developer/fourthplaces/paraglide/pc/surfaces.pc"
+    },
+    "FinishButton": {
+      "ports": {},
+      "public": true,
+      "source": "/Users/craig/Developer/fourthplaces/paraglide/pc/paraglide.pc"
+    },
+    "HoverHighlight": {
+      "ports": {},
+      "public": true,
+      "source": "pc/runtime.pc"
+    },
+    "InlineNote": {
+      "ports": {
+        "noteText": {
+          "kind": "prop"
+        }
+      },
+      "public": true,
+      "source": "/Users/craig/Developer/fourthplaces/paraglide/pc/paraglide.pc"
+    },
+    "LocalEditSent": {
+      "ports": {},
+      "public": true,
+      "source": "/Users/craig/Developer/fourthplaces/paraglide/pc/paraglide.pc"
+    },
+    "NoteDock": {
+      "ports": {
+        "content": {
+          "kind": "slot"
+        }
+      },
+      "public": true,
+      "source": "pc/runtime.pc"
+    },
+    "OverlayRoot": {
+      "ports": {
+        "capture": {
+          "kind": "slot"
+        },
+        "composer": {
+          "kind": "slot"
+        },
+        "corner": {
+          "kind": "slot"
+        },
+        "cue": {
+          "kind": "slot"
+        }
+      },
+      "public": true,
+      "source": "pc/runtime.pc"
+    },
+    "Pin": {
+      "ports": {
+        "label": {
+          "kind": "prop"
+        },
+        "number": {
+          "kind": "prop"
+        }
+      },
+      "public": true,
+      "source": "/Users/craig/Developer/fourthplaces/paraglide/pc/paraglide.pc"
+    },
+    "PinDock": {
+      "ports": {
+        "content": {
+          "kind": "slot"
+        }
+      },
+      "public": true,
+      "source": "pc/runtime.pc"
+    },
+    "PointCue": {
+      "ports": {
+        "closable": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
+        "confirmation": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
+        "entering": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
+        "exitFocused": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
+        "exited": {
+          "event": "change",
+          "kind": "signal",
+          "param_order": [],
+          "params": {},
+          "required": true
+        },
+        "message": {
+          "kind": "prop"
+        }
+      },
+      "public": true,
+      "source": "/Users/craig/Developer/fourthplaces/paraglide/pc/paraglide.pc"
+    },
+    "PointToComment": {
+      "ports": {
+        "pointFocused": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
+        "pointed": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        }
+      },
+      "public": true,
+      "source": "/Users/craig/Developer/fourthplaces/paraglide/pc/paraglide.pc"
+    },
+    "PrivateDraft": {
+      "ports": {
+        "dismissed": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
+        "sent": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        }
+      },
+      "public": true,
+      "source": "/Users/craig/Developer/fourthplaces/paraglide/pc/paraglide.pc"
+    },
+    "RedactionBox": {
+      "ports": {},
+      "public": true,
+      "source": "pc/runtime.pc"
+    },
+    "ResearchPage": {
+      "ports": {
+        "compareDisabled": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
+        "compareOpen": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
+        "narrow": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
+        "phase": {
+          "kind": "variant",
+          "states": [
+            "idle",
+            "pointing",
+            "capture"
+          ]
+        }
+      },
+      "public": true,
+      "source": "/Users/craig/Developer/fourthplaces/paraglide/pc/host.pc"
+    },
+    "SendFeedback": {
+      "ports": {
+        "dismissed": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
+        "sent": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        }
+      },
+      "public": true,
+      "source": "/Users/craig/Developer/fourthplaces/paraglide/pc/paraglide.pc"
+    },
+    "SpotThumb": {
+      "ports": {
+        "detail": {
+          "kind": "prop"
+        },
+        "label": {
+          "kind": "prop"
+        },
+        "number": {
+          "kind": "prop"
+        }
+      },
+      "public": true,
+      "source": "pc/runtime.pc"
+    },
+    "Step1_AmbientCorner": {
+      "ports": {},
+      "public": true,
+      "source": "/Users/craig/Developer/fourthplaces/paraglide/pc/paraglide.pc"
+    },
+    "Step2_PointAndDoodle": {
+      "ports": {},
+      "public": true,
+      "source": "/Users/craig/Developer/fourthplaces/paraglide/pc/paraglide.pc"
+    },
+    "TapToReport": {
+      "ports": {
+        "againFocused": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
+        "dismissed": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
+        "exited": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
+        "promptHidden": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
+        "sent": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
+        "startFocused": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
+        "started": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        }
+      },
+      "public": true,
+      "source": "/Users/craig/Developer/fourthplaces/paraglide/pc/paraglide.pc"
+    },
+    "ThankYou": {
+      "ports": {},
+      "public": true,
+      "source": "/Users/craig/Developer/fourthplaces/paraglide/pc/paraglide.pc"
+    },
+    "Walkthrough": {
+      "ports": {},
+      "public": true,
+      "source": "/Users/craig/Developer/fourthplaces/paraglide/pc/paraglide.pc"
+    },
+    "Workspace": {
+      "ports": {},
+      "public": true,
+      "source": "/Users/craig/Developer/fourthplaces/paraglide/pc/workspace.pc"
+    }
+  },
+  "producer": "dotwork",
+  "schema": "ui.manifest.v1",
+  "source_digest": "fnv1a64:9055646bd8477841"
+}

@@ -1,0 +1,614 @@
+#![forbid(unsafe_code)]
+
+//! Hardened zero-LLM HTTP server for transparent local `paraglide dev`
+//! (with strict loopback + per-run Bearer auth + background local auto-dispatch).
+//!
+//! Security guarantees:
+//! - Zero wildcard `Access-Control-Allow-Origin: *`.
+//! - Rejects non-loopback `Host` headers and cross-site browser requests in `dev`.
+//! - Requires a per-run Bearer token on every reporter and runner route (except `/healthz`).
+//! - Never trusts unsigned `x-paraglide-role` headers.
+
+use std::net::SocketAddr;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use axum::body::Bytes;
+use axum::extract::{Path, State};
+use axum::http::{HeaderMap, HeaderValue, StatusCode};
+use axum::response::{IntoResponse, Response};
+use axum::routing::{get, post, put};
+use axum::{Json, Router};
+use serde::{Deserialize, Serialize};
+use tokio::process::Command;
+use tokio::sync::Notify;
+
+use crate::domain::{
+    BuildAvailability, DomainError, GradePacket, PrincipalId, ReporterRole, ReporterSource,
+    SubmissionDraft,
+};
+use crate::store::{AuthContext, ParaglideStore, StoreError};
+
+#[derive(Clone)]
+pub struct HubState {
+    pub store: Arc<Mutex<ParaglideStore>>,
+    pub wake: Arc<Notify>,
+    pub bearer_token: String,
+    pub runner_token: String,
+    pub allowed_origins: Vec<String>,
+    pub local_mode: bool,
+    pub workdir: PathBuf,
+}
+
+fn now_secs() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+fn constant_time_eq(a: &str, b: &str) -> bool {
+    let ab = a.as_bytes();
+    let bb = b.as_bytes();
+    if ab.len() != bb.len() {
+        return false;
+    }
+    let mut diff = 0u8;
+    for (x, y) in ab.iter().zip(bb.iter()) {
+        diff |= x ^ y;
+    }
+    diff == 0
+}
+
+fn is_loopback_host(host: &str) -> bool {
+    let h = host.trim().to_ascii_lowercase();
+    let without_port = if h.starts_with('[') {
+        h.find(']').map(|i| &h[..=i]).unwrap_or(&h)
+    } else {
+        h.split(':').next().unwrap_or(&h)
+    };
+    matches!(without_port, "localhost" | "127.0.0.1" | "[::1]")
+}
+
+fn validate_request_origin(state: &HubState, headers: &HeaderMap) -> Result<Option<String>, StatusCode> {
+    if state.local_mode {
+        if let Some(host) = headers.get("host").and_then(|v| v.to_str().ok()) {
+            if !is_loopback_host(host) {
+                return Err(StatusCode::FORBIDDEN);
+            }
+        }
+    }
+    if let Some(sfs) = headers.get("sec-fetch-site").and_then(|v| v.to_str().ok()) {
+        let lower = sfs.trim().to_ascii_lowercase();
+        if !matches!(lower.as_str(), "same-origin" | "same-site" | "none") {
+            return Err(StatusCode::FORBIDDEN);
+        }
+    }
+    if let Some(origin) = headers.get("origin").and_then(|v| v.to_str().ok()) {
+        if state.allowed_origins.iter().any(|allowed| allowed == origin) {
+            return Ok(Some(origin.to_string()));
+        }
+        return Err(StatusCode::FORBIDDEN);
+    }
+    Ok(None)
+}
+
+fn extract_bearer(headers: &HeaderMap) -> Option<&str> {
+    headers
+        .get("authorization")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|raw| raw.strip_prefix("Bearer "))
+        .map(str::trim)
+}
+
+fn authenticate_reporter(
+    state: &HubState,
+    headers: &HeaderMap,
+) -> Result<(AuthContext, Option<String>), StatusCode> {
+    let allowed_origin = validate_request_origin(state, headers)?;
+    let supplied = extract_bearer(headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    if !constant_time_eq(supplied, &state.bearer_token) {
+        return Err(StatusCode::UNAUTHORIZED);
+    }
+    if state.local_mode {
+        return Ok((
+            AuthContext {
+                principal: PrincipalId::new("local", "localhost", "local-dev"),
+                source: ReporterSource::Human,
+                role: ReporterRole::Team,
+            },
+            allowed_origin,
+        ));
+    }
+    // Non-local Hub requires signed token verification (M3) — never trust unsigned headers.
+    Err(StatusCode::NOT_IMPLEMENTED)
+}
+
+fn authenticate_runner(state: &HubState, headers: &HeaderMap) -> Result<(), StatusCode> {
+    let _ = validate_request_origin(state, headers)?;
+    let supplied = extract_bearer(headers).ok_or(StatusCode::UNAUTHORIZED)?;
+    if !constant_time_eq(supplied, &state.runner_token) {
+        return Err(StatusCode::UNAUTHORIZED);
+    }
+    Ok(())
+}
+
+fn apply_cors(mut resp: Response, origin: Option<String>) -> Response {
+    if let Some(o) = origin {
+        if let Ok(val) = HeaderValue::from_str(&o) {
+            let h = resp.headers_mut();
+            h.insert("access-control-allow-origin", val);
+            h.insert("vary", HeaderValue::from_static("Origin"));
+            h.insert(
+                "access-control-allow-methods",
+                HeaderValue::from_static("GET, PUT, POST, DELETE, OPTIONS"),
+            );
+            h.insert(
+                "access-control-allow-headers",
+                HeaderValue::from_static("content-type, authorization"),
+            );
+        }
+    }
+    resp
+}
+
+fn map_store_error(err: StoreError) -> Response {
+    let status = match &err {
+        StoreError::Domain(DomainError::Unauthorized(_)) => StatusCode::FORBIDDEN,
+        StoreError::Domain(DomainError::NotFound(_)) => StatusCode::NOT_FOUND,
+        StoreError::Domain(DomainError::IdempotencyConflict(_))
+        | StoreError::Domain(DomainError::BlobConflict(_))
+        | StoreError::Domain(DomainError::StaleLeaseEpoch { .. })
+        | StoreError::Domain(DomainError::NoActiveLease(_))
+        | StoreError::Domain(DomainError::HumanOverrideActive(_)) => StatusCode::CONFLICT,
+        StoreError::Domain(_) => StatusCode::BAD_REQUEST,
+        _ => StatusCode::INTERNAL_SERVER_ERROR,
+    };
+    (status, Json(serde_json::json!({ "error": err.to_string() }))).into_response()
+}
+
+async fn handle_options(State(state): State<HubState>, headers: HeaderMap) -> Response {
+    match validate_request_origin(&state, &headers) {
+        Ok(origin) => apply_cors(StatusCode::NO_CONTENT.into_response(), origin),
+        Err(code) => code.into_response(),
+    }
+}
+
+async fn healthz(State(state): State<HubState>, headers: HeaderMap) -> Response {
+    let origin = validate_request_origin(&state, &headers).ok().flatten();
+    apply_cors(
+        Json(serde_json::json!({
+            "ok": true,
+            "mode": if state.local_mode { "local-dev" } else { "hub" }
+        }))
+        .into_response(),
+        origin,
+    )
+}
+
+async fn put_submission(
+    State(state): State<HubState>,
+    Path(submission_id): Path<String>,
+    headers: HeaderMap,
+    Json(mut draft): Json<SubmissionDraft>,
+) -> Response {
+    let (auth, origin) = match authenticate_reporter(&state, &headers) {
+        Ok(v) => v,
+        Err(code) => return code.into_response(),
+    };
+    draft.submission_id = submission_id;
+    let res = {
+        let mut store = state.store.lock().expect("store lock");
+        store.upsert_submission(&auth, draft, now_secs())
+    };
+    match res {
+        Ok(sub) => {
+            state.wake.notify_one();
+            apply_cors((StatusCode::OK, Json(sub)).into_response(), origin)
+        }
+        Err(e) => apply_cors(map_store_error(e), origin),
+    }
+}
+
+async fn list_submissions(State(state): State<HubState>, headers: HeaderMap) -> Response {
+    let (auth, origin) = match authenticate_reporter(&state, &headers) {
+        Ok(v) => v,
+        Err(code) => return code.into_response(),
+    };
+    let res = {
+        let store = state.store.lock().expect("store lock");
+        store.project_for_principal(&auth, now_secs(), |_| BuildAvailability::Unknown)
+    };
+    match res {
+        Ok(views) => apply_cors(Json(views).into_response(), origin),
+        Err(e) => apply_cors(map_store_error(e), origin),
+    }
+}
+
+#[derive(Deserialize)]
+struct ReplyPayload {
+    text: String,
+}
+
+async fn post_reply(
+    State(state): State<HubState>,
+    Path(submission_id): Path<String>,
+    headers: HeaderMap,
+    Json(payload): Json<ReplyPayload>,
+) -> Response {
+    let (auth, origin) = match authenticate_reporter(&state, &headers) {
+        Ok(v) => v,
+        Err(code) => return code.into_response(),
+    };
+    let res = {
+        let mut store = state.store.lock().expect("store lock");
+        store.reply_to_submission(&auth, &submission_id, &payload.text, now_secs())
+    };
+    match res {
+        Ok(()) => {
+            state.wake.notify_one();
+            apply_cors(StatusCode::NO_CONTENT.into_response(), origin)
+        }
+        Err(e) => apply_cors(map_store_error(e), origin),
+    }
+}
+
+async fn delete_submission(
+    State(state): State<HubState>,
+    Path(submission_id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let (auth, origin) = match authenticate_reporter(&state, &headers) {
+        Ok(v) => v,
+        Err(code) => return code.into_response(),
+    };
+    let res = {
+        let mut store = state.store.lock().expect("store lock");
+        store.withdraw_submission(&auth, &submission_id, now_secs())
+    };
+    match res {
+        Ok(_) => apply_cors(StatusCode::NO_CONTENT.into_response(), origin),
+        Err(e) => apply_cors(map_store_error(e), origin),
+    }
+}
+
+async fn put_blob(
+    State(state): State<HubState>,
+    Path(blob_id): Path<String>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    let (auth, origin) = match authenticate_reporter(&state, &headers) {
+        Ok(v) => v,
+        Err(code) => return code.into_response(),
+    };
+    let content_type = headers
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("image/png");
+    let res = {
+        let mut store = state.store.lock().expect("store lock");
+        store.put_blob(&auth, &blob_id, None, content_type, &body, now_secs())
+    };
+    match res {
+        Ok(()) => apply_cors(StatusCode::CREATED.into_response(), origin),
+        Err(e) => apply_cors(map_store_error(e), origin),
+    }
+}
+
+async fn get_blob(
+    State(state): State<HubState>,
+    Path(blob_id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let (auth, origin) = match authenticate_reporter(&state, &headers) {
+        Ok(v) => v,
+        Err(code) => return code.into_response(),
+    };
+    let res = {
+        let store = state.store.lock().expect("store lock");
+        store.get_blob(&auth, &blob_id)
+    };
+    match res {
+        Ok(Some(blob)) => {
+            let mut resp = (StatusCode::OK, blob.bytes).into_response();
+            if let Ok(val) = HeaderValue::from_str(&blob.content_type) {
+                resp.headers_mut().insert("content-type", val);
+            }
+            apply_cors(resp, origin)
+        }
+        Ok(None) => apply_cors(StatusCode::NOT_FOUND.into_response(), origin),
+        Err(e) => apply_cors(map_store_error(e), origin),
+    }
+}
+
+async fn delete_blob(
+    State(state): State<HubState>,
+    Path(blob_id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let (auth, origin) = match authenticate_reporter(&state, &headers) {
+        Ok(v) => v,
+        Err(code) => return code.into_response(),
+    };
+    let res = {
+        let mut store = state.store.lock().expect("store lock");
+        store.delete_blob(&auth, &blob_id)
+    };
+    match res {
+        Ok(_) => apply_cors(StatusCode::NO_CONTENT.into_response(), origin),
+        Err(e) => apply_cors(map_store_error(e), origin),
+    }
+}
+
+#[derive(Deserialize)]
+struct ClaimPayload {
+    worker_id: String,
+    #[serde(default)]
+    repos: Vec<String>,
+    #[serde(default = "default_ttl")]
+    ttl_secs: u64,
+}
+
+fn default_ttl() -> u64 {
+    600
+}
+
+async fn post_claim(
+    State(state): State<HubState>,
+    headers: HeaderMap,
+    Json(payload): Json<ClaimPayload>,
+) -> Response {
+    if let Err(code) = authenticate_runner(&state, &headers) {
+        return code.into_response();
+    }
+    let res = {
+        let mut store = state.store.lock().expect("store lock");
+        store.claim_next_case(&payload.worker_id, &payload.repos, payload.ttl_secs, now_secs())
+    };
+    match res {
+        Ok(Some(job)) => Json(job).into_response(),
+        Ok(None) => StatusCode::NO_CONTENT.into_response(),
+        Err(e) => map_store_error(e),
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+enum RunnerEventPayload {
+    Ask {
+        lease_epoch: u64,
+        submission_id: String,
+        question: String,
+    },
+    ResolveLocal {
+        lease_epoch: u64,
+        summary: String,
+    },
+    Grade {
+        grade: GradePacket,
+    },
+}
+
+#[derive(Serialize)]
+struct EventAck {
+    continue_running: bool,
+}
+
+async fn post_case_event(
+    State(state): State<HubState>,
+    Path(case_id): Path<String>,
+    headers: HeaderMap,
+    Json(event): Json<RunnerEventPayload>,
+) -> Response {
+    if let Err(code) = authenticate_runner(&state, &headers) {
+        return code.into_response();
+    }
+    let res = {
+        let mut store = state.store.lock().expect("store lock");
+        match event {
+            RunnerEventPayload::Ask {
+                lease_epoch,
+                submission_id,
+                question,
+            } => store.record_ask(&case_id, lease_epoch, &submission_id, &question, now_secs()),
+            RunnerEventPayload::ResolveLocal {
+                lease_epoch,
+                summary,
+            } => store.resolve_local(&case_id, lease_epoch, None, &summary, now_secs()),
+            RunnerEventPayload::Grade { grade } => store.record_grade(&case_id, grade, now_secs()),
+        }
+    };
+    match res {
+        Ok(()) => Json(EventAck {
+            continue_running: true,
+        })
+        .into_response(),
+        Err(e) => map_store_error(e),
+    }
+}
+
+pub fn router(state: HubState) -> Router {
+    Router::new()
+        .route("/healthz", get(healthz))
+        .route(
+            "/v1/submissions",
+            get(list_submissions).options(handle_options),
+        )
+        .route(
+            "/v1/submissions/{id}",
+            put(put_submission)
+                .delete(delete_submission)
+                .options(handle_options),
+        )
+        .route(
+            "/v1/submissions/{id}/replies",
+            post(post_reply).options(handle_options),
+        )
+        .route(
+            "/v1/blobs/{id}",
+            put(put_blob)
+                .get(get_blob)
+                .delete(delete_blob)
+                .options(handle_options),
+        )
+        .route("/v1/claim", post(post_claim))
+        .route("/v1/cases/{id}/events", post(post_case_event))
+        .with_state(state)
+}
+
+/// Transparent background local auto-dispatcher for `paraglide dev --agent "<cmd>"`.
+///
+/// Writes a per-case job file fail-closed, invokes the configured local agent command,
+/// never clobbers `NeedsReporterReply` or an explicit `paraglide_propose` summary, and
+/// wakes cleanly on either `notify_one()` or the next lease expiry timer.
+pub fn spawn_local_auto_dispatcher(state: HubState, agent_cmd: String) {
+    tokio::spawn(async move {
+        loop {
+            let claimed = {
+                let mut store = state.store.lock().expect("store lock");
+                store.claim_next_case("local-auto-agent", &[], 600, now_secs())
+            };
+            match claimed {
+                Ok(Some(job)) => {
+                    let job_dir = state.workdir.join(".paraglide");
+                    if let Err(e) = std::fs::create_dir_all(&job_dir) {
+                        eprintln!("paraglide dev: failed to create .paraglide dir: {e}");
+                        let mut store = state.store.lock().expect("store lock");
+                        let _ = store.record_human_override(
+                            &job.case.case_id,
+                            &format!("failed to create .paraglide dir: {e}"),
+                            false,
+                            now_secs(),
+                        );
+                        continue;
+                    }
+                    let job_path = job_dir.join(format!("job-{}.json", job.case.case_id));
+                    let json = match serde_json::to_string_pretty(&job) {
+                        Ok(j) => j,
+                        Err(e) => {
+                            eprintln!("paraglide dev: failed to serialize job: {e}");
+                            continue;
+                        }
+                    };
+                    if let Err(e) = std::fs::write(&job_path, json) {
+                        eprintln!("paraglide dev: failed to write {}: {e}", job_path.display());
+                        let mut store = state.store.lock().expect("store lock");
+                        let _ = store.record_human_override(
+                            &job.case.case_id,
+                            &format!("failed to write job file: {e}"),
+                            false,
+                            now_secs(),
+                        );
+                        continue;
+                    }
+
+                    eprintln!(
+                        "paraglide dev: dispatching {} (epoch {}) to local agent `{}`...",
+                        job.case.case_id, job.lease_epoch, agent_cmd
+                    );
+                    let status = Command::new("sh")
+                        .arg("-c")
+                        .arg(&agent_cmd)
+                        .current_dir(&state.workdir)
+                        .env("PARAGLIDE_JOB_FILE", &job_path)
+                        .env("PARAGLIDE_CASE_ID", &job.case.case_id)
+                        .env("PARAGLIDE_LEASE_EPOCH", job.lease_epoch.to_string())
+                        .status()
+                        .await;
+
+                    let mut store = state.store.lock().expect("store lock");
+                    match status {
+                        Ok(s) if s.success() => {
+                            // Only finalize if the agent didn't already call `paraglide_ask`
+                            // or `paraglide_propose` (which releases the active lease).
+                            let still_holds_lease = store
+                                .get_case(&job.case.case_id)
+                                .ok()
+                                .flatten()
+                                .is_some_and(|c| {
+                                    c.active_lease_owner.as_deref() == Some("local-auto-agent")
+                                        && c.lease_epoch == job.lease_epoch
+                                });
+                            if still_holds_lease {
+                                if let Err(e) = store.resolve_local(
+                                    &job.case.case_id,
+                                    job.lease_epoch,
+                                    Some(job.human_override_rev),
+                                    "Applied locally — check your live dev build.",
+                                    now_secs(),
+                                ) {
+                                    eprintln!("paraglide dev: failed to record local resolution: {e}");
+                                }
+                            }
+                        }
+                        Ok(s) => {
+                            if let Err(e) = store.record_human_override(
+                                &job.case.case_id,
+                                &format!("local agent exited with status {s}"),
+                                false,
+                                now_secs(),
+                            ) {
+                                eprintln!("paraglide dev: failed to record failure override: {e}");
+                            }
+                        }
+                        Err(e) => {
+                            if let Err(err) = store.record_human_override(
+                                &job.case.case_id,
+                                &format!("failed to spawn local agent: {e}"),
+                                false,
+                                now_secs(),
+                            ) {
+                                eprintln!("paraglide dev: failed to record spawn error: {err}");
+                            }
+                        }
+                    }
+                }
+                Ok(None) => {
+                    let wait_dur = {
+                        let store = state.store.lock().expect("store lock");
+                        match store.next_lease_expiry() {
+                            Ok(Some(exp)) => {
+                                let delta = exp.saturating_sub(now_secs()).max(1);
+                                Duration::from_secs(delta.min(30))
+                            }
+                            _ => Duration::from_secs(15),
+                        }
+                    };
+                    let _ = tokio::time::timeout(wait_dur, state.wake.notified()).await;
+                }
+                Err(e) => {
+                    eprintln!("paraglide dev: store claim error (backing off 2s): {e}");
+                    tokio::time::sleep(Duration::from_secs(2)).await;
+                }
+            }
+        }
+    });
+}
+
+pub async fn serve(
+    addr: SocketAddr,
+    state: HubState,
+    agent_cmd: Option<String>,
+) -> std::io::Result<()> {
+    if state.local_mode && !addr.ip().is_loopback() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::PermissionDenied,
+            format!("paraglide dev refuses non-loopback bind address {addr}"),
+        ));
+    }
+    if let Some(cmd) = agent_cmd {
+        spawn_local_auto_dispatcher(state.clone(), cmd);
+    }
+    let listener = tokio::net::TcpListener::bind(addr).await?;
+    eprintln!(
+        "paraglide: listening on http://{addr} ({})",
+        if state.local_mode {
+            "transparent local dev"
+        } else {
+            "hub"
+        }
+    );
+    axum::serve(listener, router(state)).await
+}

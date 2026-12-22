@@ -1,13 +1,26 @@
 target html
 
+import "./tokens.pc" as t
 import "./paraglide.pc" as pg
 
 /**
- * Full-width Dark & Light showcase of Paraglide's 5 overlay primitives in context.
- * @frame(x: 0, y: 0, width: 1280, height: 1060)
+ * The core story: rest, point, walk through, edit sent.
+ * @frame(x: 0, y: 0, width: 1536, height: 1536)
  */
-public component ParaglideShowcase {
-  render div stage {
-    pg.ParaglideBoard board
+public component ParaglideStory {
+  render div story {
+    style {
+      display: grid
+      gridTemplateColumns: 720px 720px
+      gap: t.s8
+      boxSizing: border-box
+      padding: t.s8
+      background: t.bgApp
+    }
+
+    pg.Step1_AmbientCorner ambient
+    pg.Step2_PointAndDoodle point
+    pg.Walkthrough walkthrough
+    pg.LocalEditSent sent
   }
 }

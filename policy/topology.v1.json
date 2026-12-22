@@ -1,0 +1,15 @@
+{
+  "schema": "topology.v1",
+  "producer": "airail-core/0.2.0",
+  "source_digest": "fnv1a64:4f27ec91f44f1aac",
+  "name": "paraglide",
+  "version": "v1",
+  "host": "paraglide/v1",
+  "mode": "closed",
+  "layers": ["service", "app"],
+  "organs": [{ "name": "paraglide", "kind": "organ", "layer": "service", "allow": [], "dev_allow": [], "reaches": ["database", "network"] }, { "name": "overlay", "kind": "app organ", "layer": "app", "allow": [], "dev_allow": [], "reaches": ["network"] }],
+  "taints": [{ "label": "untrusted", "paths": ["capture.note", "target.text_preview", "target.selector"] }],
+  "classifications": [{ "level": "pii", "paths": ["capture.screenshots", "capture.context.recent_errors"] }],
+  "mounts": [],
+  "always": 2
+}

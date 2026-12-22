@@ -1,0 +1,345 @@
+target html
+
+import "./tokens.pc" as t
+import "./host.pc" as h
+
+// ============================================================================
+// SHARED STYLES
+// ============================================================================
+
+public style frostSurface {
+  boxSizing: border-box
+  background: t.bgFrost
+  color: t.inkPrimary
+  border: { width: 1px, style: solid, color: t.hairline }
+  shadow: { x: 0, y: 8px, blur: 28px, color: t.shadowSoft }
+  font: { family: t.fontSans, size: t.textBody }
+}
+
+public style notePanel extends frostSurface {
+  display: flex
+  flexDirection: column
+  width: 100%
+  background: t.bgSurface
+  radius: t.radiusLg
+  overflow: hidden
+}
+
+public style inkBtn {
+  display: inline-flex
+  alignItems: center
+  justifyContent: center
+  minWidth: t.hitTarget
+  minHeight: t.hitTarget
+  boxSizing: border-box
+  padding: { x: t.s4, y: 0 }
+  radius: t.radiusMd
+  background: t.inkPrimary
+  color: t.inkOnSolid
+  border: { width: 1px, style: solid, color: transparent }
+  font: { family: t.fontSans, size: t.textCaption, weight: 500 }
+  whiteSpace: nowrap
+  cursor: pointer
+  style variant hover {
+    background: t.solidHover
+  }
+  style variant focus {
+    outline: { width: 2px, style: solid, color: t.accent }
+    outlineOffset: 2px
+  }
+}
+
+public style quietBtn {
+  display: inline-flex
+  alignItems: center
+  justifyContent: center
+  gap: t.s1
+  minWidth: t.hitTarget
+  minHeight: t.hitTarget
+  boxSizing: border-box
+  padding: { x: t.s3, y: 0 }
+  radius: t.radiusMd
+  background: transparent
+  color: t.inkSecondary
+  border: { width: 1px, style: solid, color: transparent }
+  font: { family: t.fontSans, size: t.textCaption, weight: 500 }
+  whiteSpace: nowrap
+  cursor: pointer
+  style variant hover {
+    background: t.bgWellHover
+    color: t.inkPrimary
+  }
+  style variant focus {
+    outline: { width: 2px, style: solid, color: t.accent }
+    outlineOffset: -2px
+  }
+}
+
+// Transparent native control laid over its visual.
+public style hitInput {
+  position: absolute
+  inset: 0
+  width: 100%
+  height: 100%
+  minWidth: t.hitTarget
+  minHeight: t.hitTarget
+  margin: 0
+  opacity: 0
+  cursor: pointer
+}
+
+public style commentField {
+  display: block
+  width: 100%
+  boxSizing: border-box
+  margin: 0
+  border: none
+  outline: none
+  background: transparent
+  color: t.inkPrimary
+  font: { family: t.fontSans, size: t.textBody }
+  lineHeight: 1.5
+  resize: none
+}
+
+// Equal-width window onto one spot. Each crop sits below the pin's corner.
+public style thumb {
+  position: relative
+  flex: 1
+  minWidth: 0
+  height: 80px
+  boxSizing: border-box
+  background: t.bgCanvas
+  border: { width: 1px, style: solid, color: t.border }
+  radius: t.radiusSm
+  overflow: hidden
+}
+
+public style thumbPin {
+  position: absolute
+  top: t.s2
+  left: t.s2
+  display: flex
+  alignItems: center
+  justifyContent: center
+  width: 20px
+  height: 20px
+  radius: t.radiusPill
+  background: t.markSolid
+  color: t.inkOnDark
+  font: { family: t.fontMono, size: t.textMicro, weight: 600 }
+  lineHeight: 1
+}
+
+public style thumbCrop {
+  position: absolute
+  left: t.s3
+  bottom: t.s3
+  display: flex
+  flexDirection: column
+  gap: t.s0
+}
+
+public style captionLine {
+  color: t.inkMuted
+  font: { family: t.fontSans, size: t.textMicro }
+  lineHeight: 16px
+  whiteSpace: nowrap
+}
+
+// ============================================================================
+// FEEDBACK COMPOSER
+// ============================================================================
+
+/**
+ * The selected spots, one comment, Cancel or Send. Strict drops the spots.
+ * @frame(x: 0, y: 0, width: 410, height: 320)
+ */
+public component FeedbackComposer {
+  prop comment: string = "Compare opens a blank pane when I have just one source."
+  prop submitLabel: string = "Send"
+  variant strict
+  // Holds back submitting until the comment has text.
+  variant requireComment
+  variant blank trigger { ":has(textarea:placeholder-shown)" }
+  variant sendFocused trigger { ":has(input[name=send-feedback]:focus-visible)" }
+  variant cancelFocused trigger { ":has(input[name=cancel-feedback]:focus-visible)" }
+  signal commentChanged(value: string)
+  signal cancelled
+  signal submitted
+
+  render div sheet(role: "group", aria-label: "Feedback") {
+    style extends notePanel {
+      maxWidth: 410px
+      gap: t.s5
+      padding: t.s5
+    }
+
+    h2 heading {
+      style {
+        margin: 0
+        font: { family: t.fontSans, size: t.textHeading, weight: 600 }
+        lineHeight: 1.25
+        color: t.inkPrimary
+      }
+      text "Feedback"
+    }
+
+    textarea field(aria-label: "Comment", placeholder: "Add a comment…", rows: "3") {
+      on input -> commentChanged
+      style extends commentField {
+        minHeight: 76px
+        padding: { x: 0, y: t.s1 }
+        radius: t.radiusXs
+      }
+      style variant focus {
+        outline: { width: 2px, style: solid, color: t.accent }
+        outlineOffset: 4px
+      }
+      style "::placeholder" {
+        color: t.inkMuted
+        opacity: 1
+      }
+      text comment
+    }
+
+    div spots {
+      style {
+        display: flex
+        gap: t.s3
+      }
+      style variant strict {
+        display: none
+      }
+
+      slot spotItems {
+        div compareSpot(role: "img", aria-label: "Spot 1: Compare button") {
+          style extends thumb
+          div compareCrop {
+            style {
+              position: absolute
+              left: t.s3
+              right: t.s3
+              bottom: t.s3
+              display: flex
+              alignItems: center
+              justifyContent: center
+              gap: t.s1
+              height: 32px
+              boxSizing: border-box
+              background: t.accentSoft
+              color: t.inkPrimary
+              border: { width: 1px, style: solid, color: t.accentBorder }
+              radius: t.radiusSm
+              font: { family: t.fontSans, size: t.textMicro, weight: 500 }
+              whiteSpace: nowrap
+            }
+            svg panesIcon(viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", stroke-width: "1.2", stroke-linejoin: "round", aria-hidden: "true") {
+              style {
+                display: block
+                width: 14px
+                height: 14px
+                flexShrink: 0
+              }
+              path panes(d: "M2 3h12v10H2zM8 3v10")
+            }
+            span compareText {
+              text "Compare"
+            }
+          }
+          span comparePin {
+            style extends thumbPin
+            text "1"
+          }
+        }
+
+        div mapSpot(role: "img", aria-label: "Spot 2: Corridor map around the Nicollet stop") {
+          style extends thumb
+          h.CorridorMap map(thumbnail: true)
+          span mapPin {
+            style extends thumbPin
+            text "2"
+          }
+        }
+
+        div captionSpot(role: "img", aria-label: "Spot 3: Figure caption, Fig. 01, 1 source") {
+          style extends thumb
+          div captionCrop {
+            style extends thumbCrop
+            span figureText {
+              style extends captionLine
+              text "Fig. 01"
+            }
+            span sourceText {
+              style extends captionLine {
+                fontFamily: t.fontMono
+              }
+              text "1 source"
+            }
+          }
+          span captionPin {
+            style extends thumbPin
+            text "3"
+          }
+        }
+      }
+    }
+
+    // The checkboxes let the containing scene react to Cancel and Send without script.
+    div footer {
+      style {
+        display: flex
+        alignItems: center
+        justifyContent: flex-end
+        gap: t.s3
+      }
+
+      label cancel {
+        style extends quietBtn {
+          position: relative
+          font: { family: t.fontSans, size: t.textBody, weight: 500 }
+        }
+        style variant cancelFocused {
+          outline: { width: 2px, style: solid, color: t.accent }
+          outlineOffset: -2px
+        }
+
+        input cancelInput(type: "checkbox", name: "cancel-feedback", aria-label: "Cancel") {
+          on change -> cancelled
+          style extends hitInput
+        }
+        span cancelText(aria-hidden: "true") {
+          text "Cancel"
+        }
+      }
+
+      label send {
+        style extends inkBtn {
+          position: relative
+          padding: { x: t.s6, y: 0 }
+          font: { family: t.fontSans, size: t.textBody, weight: 500 }
+        }
+        style variant sendFocused {
+          outline: { width: 2px, style: solid, color: t.accent }
+          outlineOffset: 2px
+        }
+        style variant requireComment + blank {
+          background: t.bgWell
+          color: t.inkMuted
+          pointerEvents: none
+        }
+
+        input sendInput(type: "checkbox", name: "send-feedback", aria-label: submitLabel) {
+          on change -> submitted
+          style extends hitInput
+          style variant requireComment + blank {
+            display: none
+          }
+        }
+        span sendText(aria-hidden: "true") {
+          text submitLabel
+        }
+      }
+    }
+  }
+}

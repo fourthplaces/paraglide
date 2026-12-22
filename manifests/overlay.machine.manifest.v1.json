@@ -1,0 +1,51 @@
+{
+  "schema": "machine.manifest.v1",
+  "producer": "tinkertank",
+  "context": "overlay",
+  "layer": "app",
+  "allow": [],
+  "reaches": ["host"],
+  "types": {
+    "SpotInfo": { "kind": "struct", "fields": {"label": "string", "detail": "string", "pcId": "string", "srcHint": "string", "selector": "string", "x": "f64", "y": "f64", "width": "f64", "height": "f64"} },
+    "OverlayUi": { "kind": "struct", "fields": {"isIdle": "bool", "isTapping": "bool", "isComposing": "bool", "isSubmitting": "bool", "isConfirming": "bool", "showCue": "bool", "cueMessage": "string", "closableCue": "bool", "confirmationCue": "bool", "comment": "string", "submitLabel": "string", "hideSpots": "bool", "requireComment": "bool", "canSubmit": "bool", "submittedCount": "u64", "errorMessage": "string"} }
+  },
+  "in_facts": [
+    { "name": "openClicked", "fields": {} },
+    { "name": "exitClicked", "fields": {} },
+    { "name": "privacyChanged", "fields": {"strict": "bool"} },
+    { "name": "spotTapped", "fields": {"spot": "SpotInfo"} },
+    { "name": "commentEdited", "fields": {"value": "string"} },
+    { "name": "cancelClicked", "fields": {} },
+    { "name": "submitClicked", "fields": {} }
+  ],
+  "pub_facts": [
+    { "name": "submissionSucceeded", "fields": {"caseId": "string"} }
+  ],
+  "machines": {
+    "flow": {
+      "ephemeral": false,
+      "initial": "idle",
+      "states": ["idle", "tapping", "composing", "submitting", "confirming"],
+      "legal_inputs_by_state": {
+        "composing": ["cancelClicked", "commentEdited", "exitClicked", "privacyChanged", "submitClicked"],
+        "confirming": ["openClicked", "privacyChanged"],
+        "idle": ["openClicked", "privacyChanged"],
+        "submitting": [],
+        "tapping": ["exitClicked", "privacyChanged", "spotTapped"]
+      },
+      "properties": ["exitClicked always returns to idle", "empty comment never enters submitting", "submitting ok exits feedback mode and increments submittedCount"]
+    }
+  },
+  "views": {
+    "ui": { "pub": true, "type": "OverlayUi", "fields": {"isIdle": "bool", "isTapping": "bool", "isComposing": "bool", "isSubmitting": "bool", "isConfirming": "bool", "showCue": "bool", "cueMessage": "string", "closableCue": "bool", "confirmationCue": "bool", "comment": "string", "submitLabel": "string", "hideSpots": "bool", "requireComment": "bool", "canSubmit": "bool", "submittedCount": "u64", "errorMessage": "string"} }
+  },
+  "effects": [
+    { "name": "sendFeedback", "in_state": "submitting", "deadline_ms": 15000, "uses": ["host"], "ok_fields": {"caseId": "string"}, "fail_fields": {"message": "string"} }
+  ],
+  "resources": [],
+  "provenance": {
+    "inputs": [
+      { "path": "machines/overlay.machine", "sha256": "sha256:208a08aef1f336db83d8c89dd428459ff2c4387e34d74012eb053ff3c714a3d1" }
+    ]
+  }
+}

@@ -1,0 +1,286 @@
+:root {
+  --pg-bgApp: #0e1014;
+  --pg-bgCanvas: #12151a;
+  --pg-bgSurface: #181b22;
+  --pg-bgSubtle: #14171d;
+  --pg-bgWell: rgba(255, 255, 255, 0.04);
+  --pg-bgWellHover: rgba(255, 255, 255, 0.075);
+  --pg-bgWellActive: rgba(255, 255, 255, 0.11);
+  --pg-bgScrim: rgba(10, 12, 16, 0.42);
+  --pg-bgFrost: rgba(24, 27, 34, 0.94);
+  --pg-cueSurface: #354f6c;
+  --pg-hairline: rgba(255, 255, 255, 0.09);
+  --pg-border: rgba(255, 255, 255, 0.14);
+  --pg-borderStrong: rgba(255, 255, 255, 0.22);
+  --pg-shadowSoft: rgba(0, 0, 0, 0.34);
+  --pg-shadowFloat: rgba(0, 0, 0, 0.46);
+  --pg-inkPrimary: #eceff4;
+  --pg-inkSecondary: #d9dfe7;
+  --pg-inkMuted: #c6cfdc;
+  --pg-inkOnDark: #ffffff;
+  --pg-inkOnSolid: #08090a;
+  --pg-accent: #b2d4fa;
+  --pg-accentSoft: rgba(130, 174, 224, 0.12);
+  --pg-accentBorder: rgba(130, 174, 224, 0.36);
+  --pg-markSolid: #b5452e;
+  --pg-markInk: #e4846e;
+  --pg-markSoft: rgba(228, 132, 110, 0.12);
+  --pg-markBorder: rgba(228, 132, 110, 0.4);
+  --pg-redactFill: #000000;
+  --pg-redactBorder: rgba(236, 239, 244, 0.24);
+  --pg-dotReady: #6ec498;
+  --pg-dotAsk: #e2b870;
+  --pg-dotStrict: #bda3e6;
+  --pg-solidHover: #ffffff;
+  --pg-fontSans: "Geist", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+  --pg-fontMono: "Geist Mono", ui-monospace, "SF Mono", SFMono-Regular, monospace;
+  --pg-fontEditorial: Georgia, "Times New Roman", serif;
+  --pg-textMicro: 13px;
+  --pg-textCaption: 14px;
+  --pg-textBody: 15px;
+  --pg-textTitle: 16px;
+  --pg-textHeading: 19px;
+  --pg-s0: 2px;
+  --pg-s1: 4px;
+  --pg-s2: 6px;
+  --pg-s3: 8px;
+  --pg-s4: 12px;
+  --pg-s5: 16px;
+  --pg-s6: 20px;
+  --pg-s7: 24px;
+  --pg-s8: 32px;
+  --pg-radiusXs: 4px;
+  --pg-radiusSm: 8px;
+  --pg-radiusMd: 12px;
+  --pg-radiusLg: 16px;
+  --pg-radiusPill: 999px;
+  --pg-hitTarget: 44px;
+  --pg-zPin: 2;
+  --pg-zDock: 3;
+  --pg-zNote: 4;
+  --pg-zScrim: 5;
+  --pg-zOverlay: 2147483640;
+}
+
+:root[data-pc-variant~="light"], :host([data-pc-variant~="light"]), [data-pc-variant~="light"] {
+  --pg-bgApp: #f3f1ec;
+  --pg-bgCanvas: #f7f6f2;
+  --pg-bgSurface: #ffffff;
+  --pg-bgSubtle: #f5f3ee;
+  --pg-bgWell: rgba(22, 25, 32, 0.04);
+  --pg-bgWellHover: rgba(22, 25, 32, 0.075);
+  --pg-bgWellActive: rgba(22, 25, 32, 0.11);
+  --pg-bgScrim: rgba(22, 25, 32, 0.22);
+  --pg-bgFrost: rgba(255, 255, 255, 0.94);
+  --pg-cueSurface: #deecfb;
+  --pg-hairline: rgba(22, 25, 32, 0.08);
+  --pg-border: rgba(22, 25, 32, 0.13);
+  --pg-borderStrong: rgba(22, 25, 32, 0.22);
+  --pg-shadowSoft: rgba(22, 25, 32, 0.08);
+  --pg-shadowFloat: rgba(22, 25, 32, 0.14);
+  --pg-inkPrimary: #191c23;
+  --pg-inkSecondary: #393d44;
+  --pg-inkMuted: #44474f;
+  --pg-inkOnDark: #ffffff;
+  --pg-inkOnSolid: #ffffff;
+  --pg-accent: #24558f;
+  --pg-accentSoft: rgba(36, 85, 143, 0.09);
+  --pg-accentBorder: rgba(36, 85, 143, 0.3);
+  --pg-markSolid: #a83c26;
+  --pg-markInk: #a83c26;
+  --pg-markSoft: rgba(168, 60, 38, 0.09);
+  --pg-markBorder: rgba(168, 60, 38, 0.32);
+  --pg-redactFill: #000000;
+  --pg-redactBorder: rgba(25, 28, 35, 0.35);
+  --pg-dotReady: #1e6e45;
+  --pg-dotAsk: #8f5b12;
+  --pg-dotStrict: #5e3b94;
+  --pg-solidHover: #2a2f3b;
+}
+
+._pc_OverlayRoot_div_93d79a05_0 {
+  color: var(--pg-inkPrimary, #eceff4);
+  font-family: var(--pg-fontSans, "Geist", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif);
+  font-size: var(--pg-textBody, 15px);
+  inset: 0;
+  pointer-events: none;
+  position: fixed;
+  z-index: var(--pg-zOverlay, 2147483640);
+}
+
+._pc_CaptureShield_div_5257911f_0 {
+  cursor: crosshair;
+  inset: 0;
+  pointer-events: auto;
+  position: fixed;
+}
+
+._pc_HoverHighlight_div_2e5e781c_0 {
+  background: var(--pg-accentSoft, rgba(130, 174, 224, 0.12));
+  box-sizing: border-box;
+  outline: 1px solid var(--pg-accent, #b2d4fa);
+  pointer-events: none;
+  position: fixed;
+  border-radius: var(--pg-radiusSm, 8px);
+}
+
+._pc_DoodleLayer_svg_b0e99e58_0 {
+  color: var(--pg-markInk, #e4846e);
+  height: 100%;
+  inset: 0;
+  pointer-events: none;
+  position: fixed;
+  width: 100%;
+}
+
+:host([data-pc-variant~="light"]) ._pc_DoodleLayer_svg_b0e99e58_0, [data-pc-variant~="light"] ._pc_DoodleLayer_svg_b0e99e58_0 {
+  color: var(--pg-markSolid, #b5452e);
+}
+
+._pc_RedactionBox_div_12ff73df_0 {
+  background: var(--pg-redactFill, #000000);
+  border: 1px solid var(--pg-redactBorder, rgba(236, 239, 244, 0.24));
+  box-sizing: border-box;
+  pointer-events: none;
+  position: fixed;
+  border-radius: var(--pg-radiusXs, 4px);
+}
+
+._pc_CornerDock_div_edd97e14_0 {
+  bottom: var(--pg-s6, 20px);
+  pointer-events: auto;
+  position: fixed;
+  right: var(--pg-s6, 20px);
+  z-index: var(--pg-zDock, 3);
+}
+
+._pc_CueDock_div_dfa59196_0 {
+  display: flex;
+  justify-content: center;
+  left: var(--pg-s5, 16px);
+  pointer-events: none;
+  position: fixed;
+  right: var(--pg-s5, 16px);
+  top: var(--pg-s4, 12px);
+  z-index: var(--pg-zDock, 3);
+}
+
+._pc_PinDock_div_a450fa02_0 {
+  pointer-events: auto;
+  position: fixed;
+  transform: translate(-50%, -50%);
+  z-index: var(--pg-zPin, 2);
+}
+
+._pc_NoteDock_div_03353635_0 {
+  max-width: "calc(100vw - 24px)";
+  pointer-events: auto;
+  position: fixed;
+  width: 344px;
+  z-index: var(--pg-zNote, 4);
+}
+
+._pc_ComposerScrim_div_40f922e9_0 {
+  align-items: center;
+  background: var(--pg-bgScrim, rgba(10, 12, 16, 0.42));
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  pointer-events: auto;
+  position: fixed;
+  z-index: var(--pg-zScrim, 5);
+}
+
+._pc_ComposerScrim_div_d979b915_0 {
+  max-width: 410px;
+  width: 92%;
+}
+
+._pc_SpotThumb_div_28a2ca7d_0 {
+  background: var(--pg-bgCanvas, #12151a);
+  border: 1px solid var(--pg-border, rgba(255, 255, 255, 0.14));
+  box-sizing: border-box;
+  flex: 1;
+  height: 80px;
+  min-width: 0;
+  overflow: hidden;
+  position: relative;
+  border-radius: var(--pg-radiusSm, 8px);
+}
+
+._pc_SpotThumb_div_66728ba5_0 {
+  bottom: var(--pg-s3, 8px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--pg-s0, 2px);
+  left: var(--pg-s3, 8px);
+  overflow: hidden;
+  position: absolute;
+  right: var(--pg-s3, 8px);
+}
+
+._pc_SpotThumb_span_1c9dbb8b_0 {
+  align-items: center;
+  background: var(--pg-accentSoft, rgba(130, 174, 224, 0.12));
+  border: 1px solid var(--pg-accentBorder, rgba(130, 174, 224, 0.36));
+  box-sizing: border-box;
+  color: var(--pg-inkPrimary, #eceff4);
+  display: flex;
+  font-family: var(--pg-fontSans, "Geist", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif);
+  font-size: var(--pg-textMicro, 13px);
+  font-weight: 500;
+  height: 28px;
+  overflow: hidden;
+  padding: 0 var(--pg-s2, 6px);
+  border-radius: var(--pg-radiusSm, 8px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+._pc_SpotThumb_span_5ffe1e56_0 {
+  color: var(--pg-inkMuted, #c6cfdc);
+  font-family: var(--pg-fontSans, "Geist", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif);
+  font-size: var(--pg-textMicro, 13px);
+  font-family: var(--pg-fontMono, "Geist Mono", ui-monospace, "SF Mono", SFMono-Regular, monospace);
+  line-height: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+._pc_SpotThumb_span_d032686b_0 {
+  align-items: center;
+  background: var(--pg-markSolid, #b5452e);
+  color: var(--pg-inkOnDark, #ffffff);
+  display: flex;
+  font-family: var(--pg-fontMono, "Geist Mono", ui-monospace, "SF Mono", SFMono-Regular, monospace);
+  font-size: var(--pg-textMicro, 13px);
+  font-weight: 600;
+  height: 20px;
+  justify-content: center;
+  left: var(--pg-s2, 6px);
+  line-height: 1;
+  position: absolute;
+  border-radius: var(--pg-radiusPill, 999px);
+  top: var(--pg-s2, 6px);
+  width: 20px;
+}
+
+._pc_DemoPageShell_div_6210fff3_0 {
+  background: var(--pg-bgCanvas, #12151a);
+  box-sizing: border-box;
+  color: var(--pg-inkPrimary, #eceff4);
+  display: flex;
+  font-family: var(--pg-fontSans, "Geist", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif);
+  font-size: var(--pg-textBody, 15px);
+  inset: 0;
+  justify-content: center;
+  overflow: auto;
+  overscroll-behavior: contain;
+  position: fixed;
+}
+
+._pc_DemoPageShell_div_00681c79_0 {
+  max-width: 960px;
+  width: 100%;
+}

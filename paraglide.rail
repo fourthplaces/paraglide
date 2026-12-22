@@ -1,0 +1,23 @@
+rail paraglide (version: v1, host: "paraglide/v1", mode: closed) {
+  layers [service, app]
+
+  cap {
+    store    sqlite (table: submissions, scope: owner(principal_id), cas: rev)
+    blob     evidence (max_mb: 100)
+    surface  overlay_channel (scoped: tab)
+    limits   (max_step_ms: 50, max_payload_bytes: 65536, max_storage_mb: 50)
+    taint    untrusted: [capture.note, target.text_preview, target.selector]
+    classify pii:       [capture.screenshots, capture.context.recent_errors]
+  }
+
+  organ     paraglide (layer: service, path: "crates/paraglide", allow: [], reaches: [database, network])
+  app organ overlay   (layer: app,     path: "packages/overlay", allow: [], reaches: [network])
+
+  always "service layer never depends upward on app" {
+    no_dep(service, app)
+  }
+
+  always "hub is strictly zero-LLM with zero lethal trifecta" {
+    no_reach(service, model) and no_lethal_trifecta and secret_never_mounted
+  }
+}

@@ -1,0 +1,130 @@
+{
+  "components": {
+    "CorridorMap": {
+      "ports": {
+        "thumbnail": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        }
+      },
+      "public": true,
+      "source": "/Users/craig/Developer/fourthplaces/paraglide/pc/host.pc"
+    },
+    "FeedbackComposer": {
+      "ports": {
+        "blank": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
+        "cancelFocused": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
+        "cancelled": {
+          "event": "change",
+          "kind": "signal",
+          "param_order": [],
+          "params": {},
+          "required": true
+        },
+        "comment": {
+          "kind": "prop"
+        },
+        "commentChanged": {
+          "event": "input",
+          "kind": "signal",
+          "param_order": [
+            "value"
+          ],
+          "params": {
+            "value": "string"
+          },
+          "required": true
+        },
+        "requireComment": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
+        "sendFocused": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
+        "spotItems": {
+          "kind": "slot"
+        },
+        "strict": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
+        "submitLabel": {
+          "kind": "prop"
+        },
+        "submitted": {
+          "event": "change",
+          "kind": "signal",
+          "param_order": [],
+          "params": {},
+          "required": true
+        }
+      },
+      "public": true,
+      "source": "pc/surfaces.pc"
+    },
+    "ResearchPage": {
+      "ports": {
+        "compareDisabled": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
+        "compareOpen": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
+        "narrow": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
+        "phase": {
+          "kind": "variant",
+          "states": [
+            "idle",
+            "pointing",
+            "capture"
+          ]
+        }
+      },
+      "public": true,
+      "source": "/Users/craig/Developer/fourthplaces/paraglide/pc/host.pc"
+    }
+  },
+  "producer": "dotwork",
+  "schema": "ui.manifest.v1",
+  "source_digest": "fnv1a64:c5ece0accf7ea6fc"
+}

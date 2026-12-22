@@ -1,0 +1,226 @@
+target html
+
+import "./tokens.pc" as t
+import "./surfaces.pc" as s
+import "./paraglide.pc" as p
+
+// ============================================================================
+// RUNTIME OVERLAY SHELLS (Compiled directly to Direct-DOM — zero hand CSS/HTML)
+// ============================================================================
+
+public component OverlayRoot {
+  render div root {
+    style {
+      position: fixed
+      inset: 0
+      zIndex: t.zOverlay
+      pointerEvents: none
+      color: t.inkPrimary
+      font: { family: t.fontSans, size: t.textBody }
+    }
+    slot capture
+    slot cue
+    slot corner
+    slot composer
+  }
+}
+
+public component CaptureShield {
+  render div shield {
+    style {
+      position: fixed
+      inset: 0
+      pointerEvents: auto
+      cursor: crosshair
+    }
+  }
+}
+
+public component HoverHighlight {
+  render div box(aria-hidden: "true") {
+    style {
+      position: fixed
+      pointerEvents: none
+      boxSizing: border-box
+      background: t.accentSoft
+      radius: t.radiusSm
+      outline: { width: 1px, style: solid, color: t.accent }
+    }
+  }
+}
+
+public component DoodleLayer {
+  render svg canvas(aria-hidden: "true") {
+    style {
+      position: fixed
+      inset: 0
+      width: 100%
+      height: 100%
+      pointerEvents: none
+      color: t.markInk
+    }
+    style variant t.light {
+      color: t.markSolid
+    }
+  }
+}
+
+public component RedactionBox {
+  render div mask(aria-hidden: "true") {
+    style {
+      position: fixed
+      pointerEvents: none
+      boxSizing: border-box
+      background: t.redactFill
+      border: { width: 1px, style: solid, color: t.redactBorder }
+      radius: t.radiusXs
+    }
+  }
+}
+
+public component CornerDock {
+  render div dock {
+    style {
+      position: fixed
+      right: t.s6
+      bottom: t.s6
+      pointerEvents: auto
+      zIndex: t.zDock
+    }
+    slot content
+  }
+}
+
+public component CueDock {
+  render div dock {
+    style {
+      position: fixed
+      top: t.s4
+      left: t.s5
+      right: t.s5
+      display: flex
+      justifyContent: center
+      pointerEvents: none
+      zIndex: t.zDock
+    }
+    slot content
+  }
+}
+
+public component PinDock {
+  render div dock {
+    style {
+      position: fixed
+      transform: translate(-50%, -50%)
+      pointerEvents: auto
+      zIndex: t.zPin
+    }
+    slot content
+  }
+}
+
+public component NoteDock {
+  render div dock {
+    style {
+      position: fixed
+      width: 344px
+      maxWidth: "calc(100vw - 24px)"
+      pointerEvents: auto
+      zIndex: t.zNote
+    }
+    slot content
+  }
+}
+
+public component ComposerScrim {
+  render div scrim {
+    style extends p.scrimLayer {
+      position: fixed
+      pointerEvents: auto
+      zIndex: t.zScrim
+    }
+
+    div sheetSpot {
+      style {
+        width: 92%
+        maxWidth: 410px
+      }
+      slot content
+    }
+  }
+}
+
+public component SpotThumb {
+  prop number: string = "1"
+  prop label: string = "Spot"
+  prop detail: string = ""
+
+  render div tile(role: "img", aria-label: label) {
+    style extends s.thumb
+
+    div crop {
+      style extends s.thumbCrop {
+        right: t.s3
+        overflow: hidden
+      }
+
+      span primary {
+        style {
+          display: flex
+          alignItems: center
+          height: 28px
+          padding: { x: t.s2, y: 0 }
+          boxSizing: border-box
+          background: t.accentSoft
+          color: t.inkPrimary
+          border: { width: 1px, style: solid, color: t.accentBorder }
+          radius: t.radiusSm
+          font: { family: t.fontSans, size: t.textMicro, weight: 500 }
+          whiteSpace: nowrap
+          overflow: hidden
+          textOverflow: ellipsis
+        }
+        text label
+      }
+
+      span meta {
+        style extends s.captionLine {
+          fontFamily: t.fontMono
+          overflow: hidden
+          textOverflow: ellipsis
+        }
+        text detail
+      }
+    }
+
+    span pin {
+      style extends s.thumbPin
+      text number
+    }
+  }
+}
+
+public component DemoPageShell {
+  render div shell {
+    style {
+      position: fixed
+      inset: 0
+      overflow: auto
+      overscrollBehavior: contain
+      boxSizing: border-box
+      background: t.bgCanvas
+      color: t.inkPrimary
+      display: flex
+      justifyContent: center
+      font: { family: t.fontSans, size: t.textBody }
+    }
+
+    div stage {
+      style {
+        width: 100%
+        maxWidth: 960px
+      }
+      slot content
+    }
+  }
+}

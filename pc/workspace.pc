@@ -1,0 +1,361 @@
+target html
+
+import "./tokens.pc" as t
+import "./host.pc" as h
+
+// Shared primitives
+
+style row {
+  display: flex
+  alignItems: center
+  gap: t.s3
+  whiteSpace: nowrap
+}
+
+style canvasLayer {
+  position: absolute
+  inset: 0
+  pointerEvents: none
+}
+
+style ring {
+  display: flex
+  alignItems: center
+  justifyContent: center
+  boxSizing: border-box
+  flexShrink: 0
+  radius: t.radiusPill
+}
+
+style wireTip {
+  display: none
+  position: absolute
+  width: 12px
+  height: 12px
+  backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%238f98a5' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 2.5 7.5 6 4 9.5'/%3E%3C/svg%3E\")"
+  backgroundRepeat: no-repeat
+}
+
+style zoomBtn {
+  display: inline-flex
+  alignItems: center
+  justifyContent: center
+  minWidth: t.hitTarget
+  minHeight: t.hitTarget
+  padding: 0
+  border: none
+  radius: t.radiusMd
+  background: transparent
+  color: t.inkSecondary
+  font: { family: t.fontSans, size: t.textTitle, weight: 400 }
+  cursor: pointer
+  style variant hover {
+    background: t.bgWellHover
+    color: t.inkPrimary
+  }
+  style variant focus {
+    outline: { width: 2px, style: solid, color: t.accent }
+    outlineOffset: -2px
+  }
+}
+
+/**
+ * Mothership host workspace: three connected agents on a quiet spatial canvas.
+ * Wire art uses a 100 x 720 viewBox, so x tracks width in percent and y stays in pixels.
+ * @frame(x: 40, y: 40, width: 840, height: 720)
+ */
+public component Workspace {
+  render div root {
+    style extends h.hostCanvas {
+      display: flex
+      flexDirection: column
+      justifyContent: space-between
+      overflow: hidden
+    }
+
+    div canvas {
+      style extends canvasLayer
+
+      div coolLight(aria-hidden: "true") {
+        style extends canvasLayer {
+          backgroundImage: radial-gradient(circle at 24% 34%, t.accentSoft, transparent 58%)
+        }
+      }
+
+      div warmLight(aria-hidden: "true") {
+        style extends canvasLayer {
+          backgroundImage: radial-gradient(circle at 84% 72%, t.bgWell, transparent 54%)
+          opacity: 0.5
+        }
+      }
+
+      div dotGrid(aria-hidden: "true") {
+        style extends canvasLayer {
+          backgroundImage: radial-gradient(circle, t.hairline 1px, transparent 1px)
+          backgroundSize: 24px 24px
+        }
+      }
+
+      div wires(aria-hidden: "true") {
+        style extends canvasLayer {
+          backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 720' preserveAspectRatio='none' fill='none' stroke-width='1.25' stroke-linecap='round'%3E%3Cpath d='M20 255C36 255 45 300 45 394L45 446' stroke='%238f9fb3' stroke-opacity='.7' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M45 446C60 446 52 220 65 220L78 220' stroke='%23ab9a86' stroke-opacity='.7' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M20 255C20 120 78 64 78 168L78 220' stroke='%238f98a5' stroke-opacity='.5' stroke-dasharray='2 6' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E\")"
+          backgroundRepeat: no-repeat
+          backgroundSize: 100% 100%
+        }
+      }
+
+      AgentNode atlas(agentName: "Atlas", modelName: "Claude · Sonnet", xPct: 20, yPx: 255, tone: "cool")
+      AgentNode visualQa(agentName: "Visual QA", modelName: "Codex", xPct: 45, yPx: 446, tone: "warm", fromTop: true)
+      AgentNode reviewer(agentName: "Reviewer", modelName: "Claude · Opus", xPct: 78, yPx: 220, tone: "neutral", fromTop: true, fromLeft: true)
+    }
+
+    header nav {
+      style extends row {
+        position: relative
+        justifyContent: space-between
+        boxSizing: border-box
+        minHeight: 56px
+        padding: { x: t.s5, y: 0 }
+        background: t.bgCanvas
+        borderBottom: { width: 1px, style: solid, color: t.hairline }
+      }
+
+      div identity {
+        style extends row
+
+        OrbitMark mark
+
+        span product {
+          style {
+            font: { family: t.fontSans, size: t.textBody, weight: 600, letterSpacing: -0.01em }
+          }
+          text "Mothership"
+        }
+
+        span slash(aria-hidden: "true") {
+          style {
+            width: 1px
+            height: 14px
+            flexShrink: 0
+            background: t.borderStrong
+            transform: rotate(18deg)
+          }
+        }
+
+        span project {
+          style {
+            color: t.inkSecondary
+            font: { family: t.fontSans, size: t.textCaption }
+          }
+          text "Transit Lab"
+        }
+      }
+
+      div connection {
+        style extends row {
+          gap: t.s2
+          color: t.inkSecondary
+          font: { family: t.fontSans, size: t.textMicro }
+        }
+
+        span connectionDot(aria-hidden: "true") {
+          style extends ring {
+            width: 6px
+            height: 6px
+            background: t.dotReady
+          }
+        }
+
+        span connectionName {
+          text "Local Hub"
+        }
+      }
+    }
+
+    div footer {
+      style extends row {
+        position: relative
+        gap: t.s4
+        padding: t.s5
+        color: t.inkSecondary
+        font: { family: t.fontMono, size: t.textMicro }
+      }
+
+      div zoom(role: "group", aria-label: "Canvas zoom") {
+        style {
+          display: flex
+          alignItems: center
+          radius: t.radiusMd
+          background: t.bgSurface
+          border: { width: 1px, style: solid, color: t.hairline }
+        }
+
+        button zoomOut(type: "button", aria-label: "Zoom out") {
+          style extends zoomBtn
+          text "−"
+        }
+
+        span zoomLevel {
+          text "100%"
+        }
+
+        button zoomIn(type: "button", aria-label: "Zoom in") {
+          style extends zoomBtn
+          text "+"
+        }
+      }
+
+      span agentCount {
+        text "3 agents"
+      }
+    }
+  }
+}
+
+/** Miniature orbit logomark: a core with one tilted orbit. */
+component OrbitMark {
+  render span root(aria-hidden: "true") {
+    style extends ring {
+      position: relative
+      width: 22px
+      height: 22px
+      border: { width: 1px, style: solid, color: t.border }
+    }
+
+    span orbit {
+      style extends canvasLayer {
+        radius: t.radiusPill
+        border: { width: 1px, style: solid, color: t.inkSecondary }
+        transform: rotate(-32deg) scaleY(0.42)
+      }
+    }
+
+    span core {
+      style extends ring {
+        width: 6px
+        height: 6px
+        background: t.inkPrimary
+      }
+    }
+  }
+}
+
+/** Agent dot whose ring center sits at (xPct, yPx), with optional incoming wire tips. */
+component AgentNode {
+  prop agentName: string = "Atlas"
+  prop modelName: string = "Claude · Sonnet"
+  prop xPct: number = 50
+  prop yPx: number = 40
+  variant tone = cool | warm | neutral
+  variant fromTop
+  variant fromLeft
+
+  render div root {
+    style extends row {
+      flexDirection: column
+      position: absolute
+      left: calc(xPct * 1%)
+      top: calc(yPx * 1px)
+      transform: translate(-50%, -40px)
+    }
+
+    div halo(aria-hidden: "true") {
+      style extends ring {
+        position: relative
+        width: 80px
+        height: 80px
+        background: t.bgCanvas
+        border: { width: 1px, style: solid, color: t.hairline }
+      }
+
+      span topTip {
+        style extends wireTip {
+          bottom: 100%
+          left: 50%
+          transform: translateX(-50%) rotate(90deg)
+        }
+        style variant fromTop {
+          display: block
+        }
+      }
+
+      span leftTip {
+        style extends wireTip {
+          top: 50%
+          right: 100%
+          transform: translateY(-50%)
+        }
+        style variant fromLeft {
+          display: block
+        }
+      }
+
+      div middleRing {
+        style extends ring {
+          width: 58px
+          height: 58px
+          background: t.bgWell
+          border: { width: 1px, style: solid, color: t.hairline }
+        }
+
+        div innerRing {
+          style extends ring {
+            width: 34px
+            height: 34px
+            background: t.bgWell
+            border: { width: 1px, style: solid, color: t.borderStrong }
+          }
+          style variant cool {
+            background: t.accentSoft
+            border: { width: 1px, style: solid, color: t.accentBorder }
+          }
+          style variant warm {
+            border: { width: 1px, style: solid, color: t.border }
+          }
+
+          span core {
+            style extends ring {
+              width: 10px
+              height: 10px
+              background: t.inkSecondary
+            }
+            style variant cool {
+              background: t.accent
+            }
+            style variant warm {
+              background: t.dotAsk
+            }
+            style variant neutral {
+              background: t.inkPrimary
+            }
+          }
+        }
+      }
+    }
+
+    div label {
+      style {
+        display: flex
+        flexDirection: column
+        alignItems: center
+        gap: t.s0
+      }
+
+      span nameText {
+        style {
+          color: t.inkPrimary
+          font: { family: t.fontSans, size: t.textCaption, weight: 500 }
+        }
+        text agentName
+      }
+
+      span modelText {
+        style {
+          color: t.inkSecondary
+          font: { family: t.fontMono, size: t.textMicro }
+        }
+        text modelName
+      }
+    }
+  }
+}

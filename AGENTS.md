@@ -1,6 +1,7 @@
 # Paraglide Engineering Rules (`AGENTS.md`)
 
 - **Project charter, use cases & Floor:** `.fractal/PROJECT.md`, `.fractal/USE-CASES.md`, `.fractal/FLOOR.md`
+- **Executable contracts:** `contracts/README.md`
 - **Design foundation:** `docs/design-homework.md` (zero-solutioning requirements) and `docs/architecture.md` (11/10 two-surface architecture)
 
 ## Hard Architectural Walls

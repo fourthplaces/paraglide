@@ -1,1013 +1,862 @@
 target html
 
 import "./tokens.pc" as t
+import "./host.pc" as h
+import "./surfaces.pc" as s
+import "./workspace.pc" as w
 
 // ============================================================================
-// SHARED CHROME MIXINS
+// SHARED STYLES
 // ============================================================================
 
-public style surfaceCard {
-  display: flex
-  flexDirection: column
-  boxSizing: border-box
-  background: t.bgSurface
-  color: t.inkPrimary
-  border: { width: 1px, style: solid, color: t.border }
-  radius: t.radiusLg
-  font: { family: t.fontSans, size: t.textBody }
-  shadow: { x: 0, y: 12px, blur: 32px, color: t.shadowDrawer }
+// Clipped stage. Each scene sets its own position: relative so lint can see it.
+public style sceneScreen {
   overflow: hidden
+  radius: t.radiusLg
 }
 
-public style stackCard {
+public style lineIcon {
+  display: block
+  width: 16px
+  height: 16px
+  flexShrink: 0
+  backgroundRepeat: no-repeat
+  backgroundSize: 100% 100%
+}
+
+// Overlay placement: every layer floats over the host, never in its flow.
+public style cornerLayer {
+  position: absolute
+  right: t.s6
+  bottom: t.s6
+}
+
+// Top center, with side margins that hold on mobile.
+style confirmationLayer {
+  position: absolute
+  top: t.s4
+  left: t.s5
+  right: t.s5
   display: flex
-  flexDirection: column
-  gap: t.s3
-  padding: t.s4
-  radius: t.radiusMd
-  background: t.bgSubtle
-  border: { width: 1px, style: solid, color: t.border }
-}
-
-public style rowCenter {
-  display: flex
-  alignItems: center
-  gap: t.s3
-}
-
-public style rowBetween {
-  display: flex
-  alignItems: center
-  justifyContent: space-between
-  gap: t.s3
-}
-
-public style statusBadgeBase {
-  display: inline-flex
-  alignItems: center
-  padding: { x: t.s2, y: t.s0 }
-  radius: t.radiusPill
-  font: { family: t.fontSans, size: t.textMicro, weight: 600 }
-}
-
-public style statusBadgeAsk {
-  display: inline-flex
-  alignItems: center
-  padding: { x: t.s2, y: t.s0 }
-  radius: t.radiusPill
-  background: t.statusAskSoft
-  color: t.statusAsk
-  font: { family: t.fontSans, size: t.textMicro, weight: 600 }
-}
-
-public style statusBadgeReady {
-  display: inline-flex
-  alignItems: center
-  padding: { x: t.s2, y: t.s0 }
-  radius: t.radiusPill
-  background: t.statusReadySoft
-  color: t.statusReady
-  font: { family: t.fontMono, size: t.textMicro, weight: 600 }
-}
-
-public style toolButtonBase {
-  display: inline-flex
-  alignItems: center
   justifyContent: center
-  gap: t.s2
-  minHeight: t.hitTarget
-  padding: { x: t.s4, y: 0 }
-  radius: t.radiusMd
-  background: transparent
-  color: t.inkSecondary
-  border: { width: 1px, style: solid, color: transparent }
-  font: { family: t.fontSans, size: t.textBody, weight: 500 }
-  cursor: pointer
-  style variant hover {
-    background: t.bgWellHover
-    color: t.inkPrimary
-  }
-  style variant focus {
-    outline: { width: 2px, style: solid, color: t.accent }
-    outlineOffset: 1px
-  }
+  pointerEvents: none
 }
 
-public style primaryActionBtn {
-  display: inline-flex
-  alignItems: center
-  justifyContent: center
-  gap: t.s2
-  minHeight: t.hitTarget
-  padding: { x: t.s5, y: 0 }
-  radius: t.radiusMd
-  background: t.inkPrimary
-  color: t.solidInk
-  border: { width: 1px, style: solid, color: transparent }
-  font: { family: t.fontSans, size: t.textBody, weight: 600 }
-  cursor: pointer
-  style variant hover {
-    background: t.solidBgHover
-  }
-  style variant focus {
-    outline: { width: 2px, style: solid, color: t.accent }
-    outlineOffset: 2px
-  }
+// Hidden until sent. Showing it starts the cue's slide-in.
+style sentLayer extends confirmationLayer {
+  display: none
 }
 
-public style pinCircle {
-  display: inline-flex
+style composerPlacement {
+  width: 92%
+  maxWidth: 410px
+}
+
+public style pinAnchor {
+  position: absolute
+  transform: translate(-50%, -50%)
+}
+
+style notePlacement {
+  position: absolute
+  right: 6%
+  width: 88%
+  maxWidth: 344px
+}
+
+public style pinMark {
+  display: flex
   alignItems: center
   justifyContent: center
   width: 24px
   height: 24px
   radius: t.radiusPill
-  background: t.doodleSolid
-  color: t.inkOnAccent
-  font: { family: t.fontMono, size: t.textMicro, weight: 700 }
+  background: t.markSolid
+  color: t.inkOnDark
+  font: { family: t.fontMono, size: t.textMicro, weight: 600 }
 }
 
-public style subtlePill {
-  display: inline-flex
-  alignItems: center
-  gap: t.s2
-  padding: { x: t.s3, y: t.s1 }
+style roundControl extends s.quietBtn {
+  width: t.hitTarget
+  height: t.hitTarget
+  padding: 0
   radius: t.radiusPill
-  background: t.bgWell
-  color: t.inkSecondary
-  border: { width: 1px, style: solid, color: t.borderHairline }
-  font: { family: t.fontMono, size: t.textMicro, weight: 500 }
+}
+
+public style scrimLayer {
+  position: absolute
+  inset: 0
+  display: flex
+  alignItems: center
+  justifyContent: center
+  background: t.bgScrim
+}
+
+// Holds an invisible full-surface control and shows its focus ring.
+style tapLayer {
+  position: absolute
+  inset: 0
+  radius: t.radiusLg
 }
 
 // ============================================================================
-// 1. FLOATING CORNER TRIGGER ("Help & Feedback" Pill)
+// SCENES
 // ============================================================================
 
 /**
- * Calm floating corner trigger docked at bottom-right or top-right of any host UI.
- * @frame(x: 40, y: 40, width: 240, height: 72)
+ * Step 1: Paraglide rests in the corner while you work.
+ * @frame(x: 40, y: 40, width: 840, height: 720)
+ */
+public component Step1_AmbientCorner {
+  render div screen {
+    style extends sceneScreen {
+      position: relative
+    }
+
+    h.ResearchPage page(phase: "idle")
+
+    div corner {
+      style extends cornerLayer
+      CornerTrigger trigger
+    }
+  }
+}
+
+/**
+ * Before the first comment: a small cue drops in, then selecting Compare opens a note.
+ * @frame(x: 940, y: 40, width: 840, height: 720)
+ */
+public component PointToComment {
+  variant pointed trigger { ":has(input[name=point-compare]:checked)" }
+  variant pointFocused trigger { ":has(input[name=point-compare]:focus-visible)" }
+
+  render div screen {
+    style extends sceneScreen {
+      position: relative
+    }
+
+    h.ResearchPage page(phase: "pointing")
+
+    label compareTarget {
+      style extends h.comparePosition {
+        background: t.accentSoft
+        radius: t.radiusSm
+        outline: { width: 1px, style: solid, color: t.accent }
+        cursor: crosshair
+      }
+      style variant pointFocused {
+        outline: { width: 2px, style: solid, color: t.accent }
+        outlineOffset: 2px
+      }
+
+      input comparePoint(type: "checkbox", name: "point-compare", aria-label: "Comment on Compare") {
+        style extends s.hitInput {
+          cursor: crosshair
+        }
+      }
+    }
+
+    div cueSpot {
+      style {
+        position: absolute
+        top: 12px
+        left: 0
+        right: 0
+        display: flex
+        justifyContent: center
+        pointerEvents: none
+      }
+      style variant pointed {
+        display: none
+      }
+      PointCue cue
+    }
+
+    div noteSpot {
+      style extends notePlacement {
+        display: none
+        top: 224px
+      }
+      style variant pointed {
+        display: block
+      }
+      InlineNote note(noteText: "")
+    }
+
+    div pinSpot {
+      style extends pinAnchor {
+        display: none
+        top: 198px
+        left: 88%
+      }
+      style variant pointed {
+        display: block
+      }
+      Pin pin(number: "1", label: "Note 1")
+    }
+
+    div finishSpot {
+      style extends cornerLayer
+      FinishButton finish
+    }
+  }
+}
+
+/**
+ * Step 2: Circle the broken pane, say what is wrong, finish.
+ * @frame(x: 1840, y: 40, width: 840, height: 720)
+ */
+public component Step2_PointAndDoodle {
+  render div screen {
+    style extends sceneScreen {
+      position: relative
+    }
+
+    h.ResearchPage page(phase: "capture")
+
+    div doodle(aria-hidden: "true") {
+      style {
+        position: absolute
+        top: 192px
+        left: 47%
+        width: 50%
+        height: 216px
+        pointerEvents: none
+        backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 216' preserveAspectRatio='none' fill='none' stroke='%23e4846e' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath vector-effect='non-scaling-stroke' d='M128 27 C82 24 39 48 25 91 C11 137 38 177 91 190 C151 205 253 201 314 187 C366 175 389 139 381 96 C373 49 326 21 257 15 C188 9 113 14 67 36 C48 45 34 58 27 74'/%3E%3C/svg%3E\")"
+        backgroundRepeat: no-repeat
+        backgroundSize: 100% 100%
+      }
+      style variant t.light {
+        backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 216' preserveAspectRatio='none' fill='none' stroke='%23b5452e' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath vector-effect='non-scaling-stroke' d='M128 27 C82 24 39 48 25 91 C11 137 38 177 91 190 C151 205 253 201 314 187 C366 175 389 139 381 96 C373 49 326 21 257 15 C188 9 113 14 67 36 C48 45 34 58 27 74'/%3E%3C/svg%3E\")"
+      }
+    }
+
+    div noteSpot {
+      style extends notePlacement {
+        top: 399px
+      }
+      InlineNote note
+    }
+
+    div pinSpot {
+      style extends pinAnchor {
+        top: 378px
+        left: 70%
+      }
+      Pin pin(number: "1", label: "Note 1")
+    }
+
+    div finishSpot {
+      style extends cornerLayer
+      FinishButton finish
+    }
+  }
+}
+
+/**
+ * Walkthrough: select any pin to edit its comment or remove only that one, then finish.
+ * @frame(x: 40, y: 820, width: 840, height: 720)
+ */
+public component Walkthrough {
+  render div screen {
+    style extends sceneScreen {
+      position: relative
+    }
+
+    h.ResearchPage page(phase: "capture")
+
+    // Raised so its open popover stays above pin 2, whose target starts at 298px.
+    div pinSpot1 {
+      style extends pinAnchor {
+        top: 188px
+        left: 86%
+        zIndex: 1
+      }
+      EditablePin pin1(number: "1", note: "Compare opens blank", selectLabel: "Select pin 1", removeLabel: "Remove pin 1", align: "end")
+    }
+
+    div pinSpot2 {
+      style extends pinAnchor {
+        top: 320px
+        left: 48%
+      }
+      EditablePin pin2(number: "2", note: "Map crops the last stop", selectLabel: "Select pin 2", removeLabel: "Remove pin 2", align: "center", startSelected: true)
+    }
+
+    div pinSpot3 {
+      style extends pinAnchor {
+        top: 451px
+        left: 24%
+      }
+      EditablePin pin3(number: "3", note: "Missing source link", selectLabel: "Select pin 3", removeLabel: "Remove pin 3", align: "start")
+    }
+
+    div finishSpot {
+      style extends cornerLayer
+      FinishButton finish
+    }
+  }
+}
+
+/**
+ * Local: a brief confirmation, then nothing else.
+ * @frame(x: 940, y: 820, width: 840, height: 720)
+ */
+public component LocalEditSent {
+  render div screen {
+    style extends sceneScreen {
+      position: relative
+    }
+
+    h.ResearchPage page(phase: "idle")
+
+    div confirmationSpot {
+      style extends confirmationLayer
+      PointCue confirmation(message: "Edit sent", confirmation: true)
+    }
+  }
+}
+
+/**
+ * Shared: a brief thank-you, then nothing else.
+ * @frame(x: 1840, y: 820, width: 840, height: 720)
+ */
+public component ThankYou {
+  render div screen {
+    style extends sceneScreen {
+      position: relative
+    }
+
+    w.Workspace page
+
+    div confirmationSpot {
+      style extends confirmationLayer
+      PointCue confirmation(message: "Thanks for the feedback! We’ll get to this shortly.", confirmation: true)
+    }
+  }
+}
+
+/**
+ * Send: one simple composer over the capture. Sending clears it all, leaving a brief thank-you; Cancel just clears it.
+ * @frame(x: 40, y: 1600, width: 840, height: 720)
+ */
+public component SendFeedback {
+  // The composer's Send and Cancel controls hold these inputs.
+  variant sent trigger { ":has(input[name=send-feedback]:checked)" }
+  variant dismissed trigger { ":has(input[name=send-feedback]:checked, input[name=cancel-feedback]:checked)" }
+
+  render div screen {
+    style extends sceneScreen {
+      position: relative
+    }
+
+    div captureHost {
+      style variant dismissed {
+        display: none
+      }
+      h.ResearchPage capturePage(phase: "capture")
+    }
+
+    div idleHost {
+      style {
+        display: none
+      }
+      style variant dismissed {
+        display: block
+      }
+      h.ResearchPage idlePage(phase: "idle")
+    }
+
+    div scrim {
+      style extends scrimLayer
+      style variant dismissed {
+        display: none
+      }
+
+      div sheetSpot {
+        style extends composerPlacement
+        s.FeedbackComposer sheet
+      }
+    }
+
+    div confirmationSpot {
+      style extends sentLayer
+      style variant sent {
+        display: flex
+      }
+      PointCue confirmation(message: "Thanks for the feedback! We’ll get to this shortly.", confirmation: true)
+    }
+  }
+}
+
+/**
+ * Strict privacy: the same composer in Strict mode, private until sent, then the same thank-you.
+ * @frame(x: 940, y: 1600, width: 840, height: 720)
+ */
+public component PrivateDraft {
+  variant sent trigger { ":has(input[name=send-feedback]:checked)" }
+  variant dismissed trigger { ":has(input[name=send-feedback]:checked, input[name=cancel-feedback]:checked)" }
+
+  render div screen {
+    style extends sceneScreen {
+      position: relative
+    }
+
+    h.ResearchPage page(phase: "idle")
+
+    div scrim {
+      style extends scrimLayer
+      style variant dismissed {
+        display: none
+      }
+
+      div sheetSpot {
+        style extends composerPlacement
+        s.FeedbackComposer sheet(strict: true)
+      }
+    }
+
+    div confirmationSpot {
+      style extends sentLayer
+      style variant sent {
+        display: flex
+      }
+      PointCue confirmation(message: "Thanks for the feedback! We’ll get to this shortly.", confirmation: true)
+    }
+  }
+}
+
+/**
+ * Exploration: one tap anywhere opens a comment. Submit or Cancel returns to tapping; × leaves feedback mode.
+ * @frame(x: 1840, y: 1600, width: 840, height: 720)
+ */
+public component TapToReport {
+  // Later states override earlier ones, so keep this order in the styles below.
+  variant started trigger { ":has(input[name=start-comment]:checked)" }
+  variant promptHidden trigger { ":has(input[name=start-comment]:checked):not(:has(input[name=cancel-feedback]:checked))" }
+  variant sent trigger { ":has(input[name=send-feedback]:checked)" }
+  variant dismissed trigger { ":has(input[name=send-feedback]:checked, input[name=cancel-feedback]:checked)" }
+  variant exited trigger { ":has(input[name=exit-mode]:checked)" }
+  variant startFocused trigger { ":has(input[name=start-comment]:focus-visible)" }
+  variant againFocused trigger { ":has(button[type=reset]:focus-visible)" }
+
+  render div screen {
+    style extends sceneScreen {
+      position: relative
+    }
+
+    div editMode {
+      style variant exited {
+        display: none
+      }
+
+      div backdrop(inert: true) {
+        h.ResearchPage page(phase: "pointing")
+      }
+
+      div startLayer {
+        style extends tapLayer
+        style variant startFocused {
+          outline: { width: 2px, style: solid, color: t.accent }
+          outlineOffset: -2px
+        }
+        style variant started {
+          display: none
+        }
+
+        input startInput(type: "checkbox", name: "start-comment", aria-label: "Leave a comment") {
+          style extends s.hitInput {
+            cursor: crosshair
+          }
+        }
+      }
+
+      // The start checkbox stays outside, so a reset clears the draft and reopens the composer.
+      // Outside a dialog, method "dialog" never submits or navigates.
+      form draft(method: "dialog") {
+        style {
+          display: none
+          margin: 0
+        }
+        style variant started {
+          display: block
+        }
+
+        div scrim {
+          style extends scrimLayer
+          style variant dismissed {
+            display: none
+          }
+
+          div sheetSpot {
+            style extends composerPlacement
+            s.FeedbackComposer sheet(strict: true, requireComment: true, comment: "", submitLabel: "Submit")
+          }
+        }
+
+        div againLayer {
+          style extends tapLayer {
+            display: none
+          }
+          style variant dismissed {
+            display: block
+          }
+          style variant againFocused {
+            outline: { width: 2px, style: solid, color: t.accent }
+            outlineOffset: -2px
+          }
+
+          button againButton(type: "reset", aria-label: "Leave another comment") {
+            style extends s.hitInput {
+              cursor: crosshair
+            }
+          }
+        }
+      }
+
+      div promptSpot {
+        style extends confirmationLayer
+        style variant promptHidden {
+          display: none
+        }
+        PointCue prompt(message: "Tap anything to leave feedback.", closable: true)
+      }
+
+      div thanksSpot {
+        style extends sentLayer
+        style variant sent {
+          display: flex
+        }
+        PointCue thanks(message: "Thank you! Tap another item to comment.", closable: true)
+      }
+    }
+
+    div idleHost {
+      style {
+        display: none
+      }
+      style variant exited {
+        display: block
+      }
+      Step1_AmbientCorner idle
+    }
+  }
+}
+
+// ============================================================================
+// PRIMITIVES
+// ============================================================================
+
+/**
+ * Corner pill: the only resting chrome.
+ * @frame(x: 40, y: 2380, width: 220, height: 64)
  */
 public component CornerTrigger {
   prop label: string = "Feedback"
-  prop badgeText: string = "1 question"
-  prop hotkeyText: string = "⌘⇧."
-  variant state = idle | unread | capturing
+  signal opened
 
-  render button triggerBtn(type: "button", aria-label: "Open Paraglide feedback channel") {
-    style extends rowCenter {
-      minHeight: t.hitTarget
+  render button trigger(type: "button", aria-haspopup: "dialog") {
+    on press -> opened
+    style extends s.quietBtn, s.frostSurface {
+      gap: t.s3
       padding: { x: t.s4, y: 0 }
       radius: t.radiusPill
-      background: t.bgSurface
-      color: t.inkPrimary
-      border: { width: 1px, style: solid, color: t.borderStrong }
-      shadow: { x: 0, y: 8px, blur: 24px, color: t.shadowDock }
-      font: { family: t.fontSans, size: t.textBody, weight: 500 }
-      cursor: pointer
+      color: t.inkSecondary
+      font: { family: t.fontSans, size: t.textCaption, weight: 500 }
     }
     style variant hover {
-      background: t.bgElevated
-      border: { width: 1px, style: solid, color: t.accentBorder }
+      background: t.bgSurface
+      color: t.inkPrimary
     }
     style variant focus {
       outline: { width: 2px, style: solid, color: t.accent }
       outlineOffset: 2px
     }
-    style variant unread {
-      border: { width: 1px, style: solid, color: t.statusAskBorder }
-    }
-    style variant capturing {
-      background: t.doodleSolid
-      color: t.inkOnAccent
-      border: { width: 1px, style: solid, color: t.doodleSolid }
-    }
 
-    span statusDot {
-      style {
-        width: 8px
-        height: 8px
-        radius: t.radiusPill
-        background: t.accent
-        flexShrink: 0
-      }
-      style variant unread {
-        background: t.statusAsk
-      }
-      style variant capturing {
-        background: t.inkOnAccent
+    span glider(aria-hidden: "true") {
+      style extends lineIcon {
+        backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237f8794' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 10.5 21.5 3 15 20.5 10.5 13.5Z M10.5 13.5 21.5 3 M10.5 13.5 9.5 19 12.5 16.5'/%3E%3C/svg%3E\")"
       }
     }
 
-    span labelEl {
+    span labelText {
       text label
     }
+  }
+}
 
-    span unreadBadge {
-      style extends statusBadgeAsk {
-        display: none
-      }
-      style variant unread {
-        display: inline-flex
-      }
-      text badgeText
-    }
+/**
+ * Numbered terracotta pin: 24px mark inside a 44px target.
+ * @frame(x: 320, y: 2380, width: 44, height: 44)
+ */
+public component Pin {
+  prop number: string = "1"
+  prop label: string = "Note 1"
 
-    span shortcutHint {
-      style {
-        color: t.inkSecondary
-        font: { family: t.fontMono, size: t.textMicro }
-      }
-      style variant unread {
-        display: none
-      }
-      style variant capturing {
-        color: t.inkOnAccent
-      }
-      text hotkeyText
+  render button pin(type: "button", aria-label: label) {
+    style extends roundControl
+
+    span mark {
+      style extends pinMark
+      text number
     }
   }
 }
 
-// ============================================================================
-// 2. FROZEN-VIEWPORT CAPTURE TOOLBAR (Highlight · Doodle · Solid Redact · Split)
-// ============================================================================
+// Slides in once and rests. Never fades, so stills always show it.
+public component PointCue {
+  prop message: string = "Select a spot to leave a comment."
+  variant confirmation
+  // Adds a trailing × that ends feedback mode.
+  variant closable
+  variant exitFocused trigger { ":has(input[name=exit-mode]:focus-visible)" }
+  variant entering
+  signal exited
 
-/**
- * Floating top-center toolbar active while the viewport is frozen for pointing & markup.
- * @frame(x: 40, y: 140, width: 820, height: 84)
- */
-public component CaptureToolbar {
-  prop activeCountLabel: string = "2 tickets"
-  prop privacyLabel: string = "Strict · Text only"
-  variant activeTool = pick | doodle | redact | pin
-  variant privacy = standard | strict
-
-  render div dock {
-    style extends rowCenter {
-      flexWrap: wrap
-      maxWidth: 100%
-      boxSizing: border-box
-      padding: { x: t.s3, y: t.s2 }
-      radius: t.radiusLg
-      background: t.bgSurface
-      color: t.inkPrimary
-      border: { width: 1px, style: solid, color: t.borderStrong }
-      shadow: { x: 0, y: 14px, blur: 36px, color: t.shadowDock }
-      font: { family: t.fontSans, size: t.textBody }
-    }
-
-    div strictPill {
-      style {
-        display: none
-        padding: { x: t.s3, y: t.s2 }
-        radius: t.radiusMd
-        background: t.statusStrictSoft
-        color: t.statusStrict
-        border: { width: 1px, style: solid, color: t.statusStrictBorder }
-        font: { family: t.fontMono, size: t.textMicro, weight: 600 }
-      }
-      style variant strict {
-        display: inline-flex
-        alignItems: center
-        gap: t.s2
-      }
-      text privacyLabel
-    }
-
-    button pickBtn(type: "button", aria-label: "Highlight UI element") {
-      style extends toolButtonBase
-      style variant pick {
-        background: t.accentSoft
-        color: t.accent
-        border: { width: 1px, style: solid, color: t.accentBorder }
-      }
-      text "Highlight"
-    }
-
-    button doodleBtn(type: "button", aria-label: "Doodle freehand") {
-      style extends toolButtonBase
-      style variant doodle {
-        background: t.doodleSoft
-        color: t.doodle
-        border: { width: 1px, style: solid, color: t.doodleBorder }
-      }
-      text "Doodle"
-    }
-
-    button redactBtn(type: "button", aria-label: "Solid-fill redact private region") {
-      style extends toolButtonBase
-      style variant redact {
-        background: t.bgWellActive
-        color: t.inkPrimary
-        border: { width: 1px, style: solid, color: t.borderStrong }
-      }
-      text "Redact"
-    }
-
-    button pinBtn(type: "button", aria-label: "Drop comment pin") {
-      style extends toolButtonBase
-      style variant pin {
-        background: t.accentSoft
-        color: t.accent
-        border: { width: 1px, style: solid, color: t.accentBorder }
-      }
-      text "Pin"
-    }
-
-    button addTicketBtn(type: "button", aria-label: "Add another separate ticket on this screen") {
-      style extends toolButtonBase {
-        color: t.inkPrimary
-        background: t.bgWell
-        border: { width: 1px, style: solid, color: t.borderHairline }
-      }
-      text "+ Split"
-    }
-
-    span batchBadge {
-      style extends subtlePill
-      text activeCountLabel
-    }
-
-    button cancelBtn(type: "button", aria-label: "Cancel capture") {
-      style extends toolButtonBase
-      text "Esc"
-    }
-
-    button reviewBtn(type: "button", aria-label: "Review consent preview and send") {
-      style extends primaryActionBtn
-      text "Review"
-    }
+  blend time {
+    duration: 200ms
+    // Blends repeat unless told otherwise.
+    loop: once
+    easing: easeOut
+    0% -> entering
+    100% -> *
   }
-}
 
-// ============================================================================
-// 3. LIVE ELEMENT HIGHLIGHT + ANCHORED PIN COMPOSER
-// ============================================================================
-
-/**
- * Anchored pin composer floating next to a highlighted DOM / .pc element.
- * @frame(x: 40, y: 260, width: 380, height: 260)
- */
-public component PinComposerCard {
-  prop pinNumber: string = "1"
-  prop targetLabel: string = "CompareButton"
-  prop sourceHint: string = "compare.pc:42"
-  prop notePreview: string = "Clicking Compare on a 1-item folder flashes an empty panel."
-  variant splitMode = combined | separate
-
-  render div card {
-    style extends surfaceCard {
-      width: 100%
-      maxWidth: 368px
-    }
-
-    div header {
-      style extends rowBetween {
-        padding: { x: t.s4, y: t.s3 }
-        background: t.bgSubtle
-        borderBottom: { width: 1px, style: solid, color: t.borderHairline }
-      }
-
-      div targetMeta {
-        style extends rowCenter {
-          gap: t.s2
-        }
-
-        span pinBadge {
-          style extends pinCircle
-          text pinNumber
-        }
-
-        span targetName {
-          style {
-            color: t.inkPrimary
-            font: { family: t.fontSans, size: t.textBody, weight: 600 }
-          }
-          text targetLabel
-        }
-      }
-
-      span srcTag {
-        style extends subtlePill {
-          color: t.accent
-          background: t.accentSoft
-          border: { width: 1px, style: solid, color: t.accentBorder }
-        }
-        text sourceHint
-      }
-    }
-
-    div body {
-      style {
-        display: flex
-        flexDirection: column
-        gap: t.s3
-        padding: t.s4
-      }
-
-      div noteBox {
-        style {
-          minHeight: 72px
-          padding: t.s3
-          radius: t.radiusMd
-          background: t.bgWell
-          border: { width: 1px, style: solid, color: t.border }
-          color: t.inkPrimary
-          font: { family: t.fontSans, size: t.textBody }
-          lineHeight: 1.45
-        }
-        text notePreview
-      }
-
-      div footer {
-        style extends rowBetween
-
-        button splitToggle(type: "button", aria-label: "Toggle separate ticket") {
-          style extends toolButtonBase {
-            padding: { x: t.s3, y: 0 }
-            font: { family: t.fontSans, size: t.textCaption, weight: 500 }
-          }
-          style variant separate {
-            color: t.accent
-            background: t.accentSoft
-            border: { width: 1px, style: solid, color: t.accentBorder }
-          }
-          text "Separate ticket"
-        }
-
-        button doneBtn(type: "button", aria-label: "Save pin") {
-          style extends primaryActionBtn {
-            padding: { x: t.s4, y: 0 }
-          }
-          text "Done"
-        }
-      }
-    }
-  }
-}
-
-// ============================================================================
-// 4. PRE-SEND CONSENT PREVIEW SHEET (Every Byte Visible & Toggleable)
-// ============================================================================
-
-/**
- * Explicit consent preview shown before any bytes leave the host app.
- * @frame(x: 440, y: 260, width: 410, height: 470)
- */
-public component ConsentPreviewSheet {
-  prop destinationText: string = "Public repo · fourthplaces/mothership"
-  prop attachmentPolicy: string = "Screenshots kept private behind Hub auth (deletable)"
-  prop redactionSummary: string = "2 solid-fill redactions baked into base image"
-  prop commitChip: string = "commit 72a16561"
-  prop routeChip: string = "route /folders/:id/compare"
-  prop targetChip: string = "target CompareButton"
-  prop errorsChip: string = "2 client errors (last 30s)"
-  prop submitLabel: string = "Send 2 tickets"
-  variant repoVisibility = privateRepo | publicRepo
-
-  render section sheet {
-    style extends surfaceCard {
-      width: 100%
-      maxWidth: 400px
-    }
-
-    div topBar {
-      style extends rowBetween {
-        padding: { x: t.s5, y: t.s4 }
-        borderBottom: { width: 1px, style: solid, color: t.borderHairline }
-      }
-
-      div headingGroup {
-        style {
-          display: flex
-          flexDirection: column
-          gap: t.s0
-        }
-
-        h2 title {
-          style {
-            margin: 0
-            color: t.inkPrimary
-            font: { family: t.fontSans, size: t.textTitle, weight: 600 }
-          }
-          text "Consent preview"
-        }
-
-        span sub {
-          style {
-            color: t.inkSecondary
-            font: { family: t.fontSans, size: t.textCaption }
-          }
-          text "Exact payload hashed & sent — toggle any item off"
-        }
-      }
-    }
-
-    div body {
-      style {
-        display: flex
-        flexDirection: column
-        gap: t.s4
-        padding: t.s5
-      }
-
-      div destBanner {
-        style {
-          display: flex
-          flexDirection: column
-          gap: t.s1
-          padding: t.s3
-          radius: t.radiusMd
-          background: t.bgSubtle
-          border: { width: 1px, style: solid, color: t.border }
-        }
-        style variant publicRepo {
-          background: t.statusAskSoft
-          border: { width: 1px, style: solid, color: t.statusAskBorder }
-        }
-
-        span destTitle {
-          style {
-            color: t.inkPrimary
-            font: { family: t.fontSans, size: t.textCaption, weight: 600 }
-          }
-          text destinationText
-        }
-
-        span destPolicy {
-          style {
-            color: t.inkSecondary
-            font: { family: t.fontSans, size: t.textMicro }
-          }
-          text attachmentPolicy
-        }
-      }
-
-      // Redacted Screenshot Preview Thumbnail
-      div shotFrame {
-        style {
-          position: relative
-          height: 112px
-          radius: t.radiusMd
-          background: t.bgCanvas
-          border: { width: 1px, style: solid, color: t.border }
-          padding: t.s3
-          display: flex
-          flexDirection: column
-          justifyContent: space-between
-        }
-
-        div mockBar {
-          style extends rowBetween
-
-          div redactedBlock {
-            style {
-              width: 124px
-              height: 18px
-              radius: t.radiusXs
-              background: t.redactFill
-              border: { width: 1px, style: solid, color: t.redactBorder }
-            }
-          }
-
-          span doodleRing {
-            style {
-              padding: { x: t.s2, y: t.s0 }
-              radius: t.radiusPill
-              background: t.doodleSolid
-              color: t.inkOnAccent
-              font: { family: t.fontMono, size: t.textMicro, weight: 600 }
-            }
-            text "#1 Compare"
-          }
-        }
-
-        span redactReceipt {
-          style {
-            color: t.inkSecondary
-            font: { family: t.fontMono, size: t.textMicro }
-          }
-          text redactionSummary
-        }
-      }
-
-      // Toggleable Context Chips
-      div chipGroup {
-        style {
-          display: flex
-          flexWrap: wrap
-          gap: t.s2
-        }
-
-        span c1 {
-          style extends subtlePill
-          text commitChip
-        }
-
-        span c2 {
-          style extends subtlePill
-          text routeChip
-        }
-
-        span c3 {
-          style extends subtlePill {
-            color: t.accent
-            background: t.accentSoft
-            border: { width: 1px, style: solid, color: t.accentBorder }
-          }
-          text targetChip
-        }
-
-        span c4 {
-          style extends subtlePill
-          text errorsChip
-        }
-      }
-    }
-
-    div footer {
-      style extends rowBetween {
-        padding: { x: t.s5, y: t.s4 }
-        background: t.bgSubtle
-        borderTop: { width: 1px, style: solid, color: t.borderHairline }
-      }
-
-      button backBtn(type: "button", aria-label: "Back to markup") {
-        style extends toolButtonBase
-        text "Back"
-      }
-
-      button sendBtn(type: "button", aria-label: "Confirm and send feedback") {
-        style extends primaryActionBtn
-        text submitLabel
-      }
-    }
-  }
-}
-
-// ============================================================================
-// 5. CALM TWO-WAY "HELP & FEEDBACK" DRAWER (Allowlisted Milestones & Replies)
-// ============================================================================
-
-/**
- * Calm two-way reporter drawer: clarifying replies, Fractal-graded Draft PRs, and post-ship verification.
- * @frame(x: 880, y: 40, width: 410, height: 690)
- */
-public component FeedbackDrawer {
-  prop appTitle: string = "Feedback · Omono"
-  prop openCountText: string = "3 active"
-
-  render aside drawer {
-    style extends surfaceCard {
-      width: 100%
-      maxWidth: t.drawerW
-    }
-
-    div header {
-      style extends rowBetween {
-        padding: { x: t.s5, y: t.s4 }
-        borderBottom: { width: 1px, style: solid, color: t.borderHairline }
-      }
-
-      div titleWrap {
-        style extends rowCenter {
-          gap: t.s2
-        }
-
-        h2 heading {
-          style {
-            margin: 0
-            color: t.inkPrimary
-            font: { family: t.fontSans, size: t.textTitle, weight: 600 }
-          }
-          text appTitle
-        }
-
-        span countChip {
-          style extends subtlePill
-          text openCountText
-        }
-      }
-
-      button newBtn(type: "button", aria-label: "Start visual feedback capture") {
-        style extends primaryActionBtn {
-          padding: { x: t.s4, y: 0 }
-        }
-        text "+ New"
-      }
-    }
-
-    div threadList {
-      style {
-        display: flex
-        flexDirection: column
-        gap: t.s4
-        padding: t.s4
-      }
-
-      // CARD 1 — Needs Your Reply
-      article cardAsk {
-        style extends stackCard {
-          background: t.bgElevated
-          border: { width: 1px, style: solid, color: t.statusAskBorder }
-        }
-
-        div cardAskHead {
-          style extends rowBetween
-
-          span askStatus {
-            style extends statusBadgeAsk
-            text "Needs your reply"
-          }
-
-          span askRef {
-            style {
-              color: t.inkSecondary
-              font: { family: t.fontMono, size: t.textMicro }
-            }
-            text "#412"
-          }
-        }
-
-        p askTitle {
-          style {
-            margin: 0
-            color: t.inkPrimary
-            font: { family: t.fontSans, size: t.textBody, weight: 600 }
-          }
-          text "Search stays stale after switching folders"
-        }
-
-        p askPrompt {
-          style {
-            margin: 0
-            padding: t.s3
-            radius: t.radiusSm
-            background: t.bgSubtle
-            color: t.inkSecondary
-            font: { family: t.fontSans, size: t.textCaption }
-            lineHeight: 1.45
-          }
-          text "When you switch folders, does the search box keep the old text, or clear while showing stale results?"
-        }
-
-        div askActions {
-          style extends rowBetween
-
-          button probeBtn(type: "button", aria-label: "Share redacted client errors") {
-            style extends toolButtonBase {
-              padding: { x: t.s3, y: 0 }
-              background: t.bgWell
-              border: { width: 1px, style: solid, color: t.border }
-              font: { family: t.fontSans, size: t.textCaption, weight: 500 }
-            }
-            text "Share recent errors"
-          }
-
-          button replyBtn(type: "button", aria-label: "Reply to clarifying question") {
-            style extends primaryActionBtn {
-              padding: { x: t.s4, y: 0 }
-            }
-            text "Reply"
-          }
-        }
-      }
-
-      // CARD 2 — Draft PR Ready + SHA-Bound Fractal Grade
-      article cardPr {
-        style extends stackCard
-
-        div cardPrHead {
-          style extends rowBetween
-
-          span prStatus {
-            style extends statusBadgeBase {
-              background: t.accentSoft
-              color: t.accent
-            }
-            text "Draft PR ready · Review"
-          }
-
-          span gradeBadge {
-            style extends statusBadgeReady
-            text "Fractal 9.4/11"
-          }
-        }
-
-        p prTitle {
-          style {
-            margin: 0
-            color: t.inkPrimary
-            font: { family: t.fontSans, size: t.textBody, weight: 600 }
-          }
-          text "Compare flashes empty on 1-item folder"
-        }
-
-        div prFooter {
-          style extends rowBetween
-
-          span prMeta {
-            style {
-              color: t.inkSecondary
-              font: { family: t.fontMono, size: t.textMicro }
-            }
-            text "PR #415 · checks green"
-          }
-
-          button redactShotBtn(type: "button", aria-label: "Delete attached screenshot") {
-            style extends toolButtonBase {
-              padding: { x: t.s3, y: 0 }
-              font: { family: t.fontSans, size: t.textMicro, weight: 500 }
-            }
-            text "Delete shot"
-          }
-        }
-      }
-
-      // CARD 3 — Live in Reporter's Build (Recursive Check)
-      article cardShipped {
-        style extends stackCard {
-          border: { width: 1px, style: solid, color: t.statusReadyBorder }
-        }
-
-        div shippedHead {
-          style extends rowBetween
-
-          span shippedBadge {
-            style extends statusBadgeReady {
-              font: { family: t.fontSans, size: t.textMicro, weight: 600 }
-            }
-            text "Live in your build"
-          }
-
-          span shippedVer {
-            style {
-              color: t.inkSecondary
-              font: { family: t.fontMono, size: t.textMicro }
-            }
-            text "v0.4.2"
-          }
-        }
-
-        p shippedTitle {
-          style {
-            margin: 0
-            color: t.inkPrimary
-            font: { family: t.fontSans, size: t.textBody, weight: 600 }
-          }
-          text "Keyboard focus trapped in folder rename popover"
-        }
-
-        div verifyActions {
-          style extends rowBetween
-
-          button stillBrokenBtn(type: "button", aria-label: "Follow up — still broken") {
-            style extends toolButtonBase {
-              padding: { x: t.s3, y: 0 }
-              border: { width: 1px, style: solid, color: t.border }
-              font: { family: t.fontSans, size: t.textCaption, weight: 500 }
-            }
-            text "Still broken"
-          }
-
-          button fixedBtn(type: "button", aria-label: "Confirm fix looks good") {
-            style extends toolButtonBase {
-              background: t.statusReadySoft
-              color: t.statusReady
-              border: { width: 1px, style: solid, color: t.statusReadyBorder }
-              font: { family: t.fontSans, size: t.textCaption, weight: 600 }
-            }
-            text "Looks fixed"
-          }
-        }
-      }
-    }
-  }
-}
-
-// ============================================================================
-// 6. FULL IN-CONTEXT DESIGN BOARD (Dark & Light Parity Preview)
-// ============================================================================
-
-/**
- * Full-system board showing Paraglide floating over a live app surface + drawer & consent sheet.
- * @frame(x: 40, y: 780, width: 1280, height: 1060)
- */
-public component ParaglideBoard {
-  render div board {
-    style {
+  render div cue(role: "status") {
+    style extends s.frostSurface {
       display: flex
-      flexDirection: column
-      gap: t.s6
-      padding: t.s7
-      background: t.bgCanvas
-      color: t.inkPrimary
-      font: { family: t.fontSans, size: t.textBody }
-      boxSizing: border-box
+      alignItems: center
+      gap: t.s3
+      height: 44px
+      padding: { x: t.s5, y: 0 }
+      border: { width: 1px, style: solid, color: t.accentBorder }
+      radius: t.radiusPill
+      background: t.cueSurface
+      font: { family: t.fontSans, size: t.textBody, weight: 600 }
+      whiteSpace: nowrap
+      transform: translateY(0px)
+    }
+    // Hugs its message, wrapping to more lines on narrow screens.
+    style variant confirmation {
+      height: auto
+      minHeight: t.hitTarget
+      padding: { x: t.s5, y: t.s3 }
+      lineHeight: 1.4
+      textAlign: center
+      whiteSpace: normal
+    }
+    style variant closable {
+      height: auto
+      minHeight: t.hitTarget
+      padding: { top: 0, right: t.s1, bottom: 0, left: t.s5 }
+      lineHeight: 1.4
+      whiteSpace: normal
+    }
+    style variant entering {
+      transform: translateY(-10px)
     }
 
-    div triggerStrip {
-      style extends rowBetween {
-        flexWrap: wrap
-      }
-
-      CornerTrigger idleTrigger(state: "idle")
-      CornerTrigger unreadTrigger(state: "unread")
-      CornerTrigger capturingTrigger(state: "capturing", label: "Capturing", hotkeyText: "Esc")
-    }
-
-    CaptureToolbar toolbar(activeTool: "doodle", privacy: "strict")
-
-    div workspaceGrid {
+    svg cursorIcon(viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", stroke-width: "1.4", stroke-linejoin: "round", aria-hidden: "true") {
       style {
-        display: flex
-        flexWrap: wrap
-        alignItems: flex-start
-        gap: t.s6
+        display: block
+        width: 16px
+        height: 16px
+        flexShrink: 0
+      }
+      style variant confirmation {
+        display: none
+      }
+      path arrow(d: "M3 2.5 13 6.8 8.8 8.6 7 12.8Z")
+    }
+
+    span cueText {
+      style variant confirmation {
+        textWrap: balance
+      }
+      style variant closable {
+        padding: { x: 0, y: t.s3 }
+        textWrap: balance
+      }
+      text message
+    }
+
+    label exit {
+      style extends roundControl {
+        display: none
+        position: relative
+        flexShrink: 0
+        color: t.inkPrimary
+        fontSize: t.textHeading
+        lineHeight: 1
+        pointerEvents: auto
+      }
+      style variant closable {
+        display: inline-flex
+      }
+      style variant exitFocused {
+        outline: { width: 2px, style: solid, color: t.accent }
+        outlineOffset: -2px
       }
 
-      // Left column: Simulated host screen with highlighted target + solid redaction + anchored pin
-      div hostStage {
+      input exitInput(type: "checkbox", name: "exit-mode", aria-label: "Exit feedback mode") {
+        on change -> exited
+        style extends s.hitInput
+      }
+      span exitMark(aria-hidden: "true") {
+        text "×"
+      }
+    }
+  }
+}
+
+// Selecting opens the comment for editing; removing hides this pin and its panel, nothing else.
+public component EditablePin {
+  prop number: string = "1"
+  prop note: string = "Note"
+  prop selectLabel: string = "Select pin 1"
+  prop removeLabel: string = "Remove pin 1"
+  // No default: an emitted checked="false" would still check the radio.
+  prop startSelected?: boolean
+  variant align = center | start | end
+  variant selected trigger { ":has(input[type=radio]:checked)" }
+  variant selectFocused trigger { ":has(input[type=radio]:focus-visible)" }
+  variant removeFocused trigger { ":has(input[type=checkbox]:focus-visible)" }
+  variant removed trigger { ":has(input[type=checkbox]:checked)" }
+
+  render div root {
+    style {
+      position: relative
+      display: flex
+      alignItems: center
+      justifyContent: center
+      width: t.hitTarget
+      height: t.hitTarget
+    }
+    style variant removed {
+      display: none
+    }
+
+    span mark(aria-hidden: "true") {
+      style extends pinMark
+      style variant selected {
+        outline: { width: 1px, style: solid, color: t.inkPrimary }
+        outlineOffset: 2px
+      }
+      style variant selectFocused {
+        outline: { width: 2px, style: solid, color: t.accent }
+        outlineOffset: 3px
+      }
+      text number
+    }
+
+    input select(type: "radio", name: "edit-pin", checked: startSelected, aria-label: selectLabel) {
+      style extends s.hitInput
+    }
+
+    // Sized to end above the next pin's target.
+    div panel {
+      style extends s.frostSurface {
+        display: none
+        position: absolute
+        top: 40px
+        width: 210px
+        background: t.bgSurface
+        radius: t.radiusMd
+      }
+      style variant selected {
+        display: block
+      }
+      style variant center {
+        left: 50%
+        transform: translate(-50%, 0)
+      }
+      style variant start {
+        left: 0
+      }
+      style variant end {
+        right: 0
+      }
+
+      input comment(type: "text", value: note, aria-label: "Edit comment") {
         style {
-          display: flex
-          flexDirection: column
-          gap: t.s5
-          flex: "1 1 380px"
-          minWidth: 320px
+          display: block
+          width: 100%
+          minWidth: t.hitTarget
+          minHeight: t.hitTarget
+          boxSizing: border-box
+          margin: 0
+          padding: { x: t.s4, y: 0 }
+          border: none
+          radius: t.radiusMd
+          background: transparent
+          color: t.inkPrimary
+          font: { family: t.fontSans, size: t.textCaption }
         }
-
-        div mockHostWindow {
-          style extends surfaceCard {
-            padding: t.s5
-            gap: t.s4
-            background: t.bgSubtle
-          }
-
-          div mockHostHeader {
-            style extends rowBetween
-
-            div redactedFolderName {
-              style {
-                display: inline-flex
-                alignItems: center
-                padding: { x: t.s3, y: t.s1 }
-                radius: t.radiusXs
-                background: t.redactFill
-                color: t.inkOnAccent
-                border: { width: 1px, style: solid, color: t.redactBorder }
-                font: { family: t.fontMono, size: t.textMicro }
-              }
-              text "REDACTED"
-            }
-
-            div highlightedControl {
-              style {
-                display: inline-flex
-                alignItems: center
-                gap: t.s2
-                padding: { x: t.s4, y: t.s2 }
-                radius: t.radiusMd
-                background: t.accentSoft
-                color: t.accent
-                border: { width: 2px, style: solid, color: t.accent }
-                font: { family: t.fontSans, size: t.textBody, weight: 600 }
-              }
-              text "Compare"
-            }
-          }
-
-          div doodleEmptyPanel {
-            style {
-              display: flex
-              alignItems: center
-              justifyContent: space-between
-              padding: t.s5
-              radius: t.radiusMd
-              background: t.bgCanvas
-              border: { width: 2px, style: dashed, color: t.doodle }
-            }
-
-            span emptyHint {
-              style {
-                color: t.inkSecondary
-                font: { family: t.fontSans, size: t.textCaption }
-              }
-              text "Empty panel flash — circled by doodle"
-            }
-
-            span pinMarker {
-              style extends pinCircle
-              text "1"
-            }
-          }
+        style variant focus {
+          outline: { width: 2px, style: solid, color: t.accent }
+          outlineOffset: -2px
         }
-
-        PinComposerCard pin1(splitMode: "separate")
       }
 
-      ConsentPreviewSheet consent(repoVisibility: "publicRepo")
+      label remove {
+        style extends s.quietBtn {
+          position: relative
+          display: flex
+        }
+        style variant removeFocused {
+          outline: { width: 2px, style: solid, color: t.accent }
+          outlineOffset: -2px
+        }
 
-      FeedbackDrawer drawer
+        input removeInput(type: "checkbox", name: "remove-pin", aria-label: removeLabel) {
+          style extends s.hitInput
+        }
+        span cross(aria-hidden: "true") {
+          text "×"
+        }
+        span removeText {
+          text "Remove pin"
+        }
+      }
+    }
+  }
+}
+
+/**
+ * Ends capture: the only control besides the pins.
+ * @frame(x: 440, y: 2380, width: 120, height: 64)
+ */
+public component FinishButton {
+  render button finish(type: "button") {
+    style extends s.inkBtn {
+      padding: { x: t.s6, y: 0 }
+      radius: t.radiusPill
+    }
+    text "Finish"
+  }
+}
+
+/**
+ * One note, written where the problem is.
+ * @frame(x: 40, y: 2540, width: 344, height: 120)
+ */
+public component InlineNote {
+  prop noteText: string = "Compare opens a blank pane with one source. Could we disable it until I add another?"
+
+  render div note(role: "group", aria-label: "Feedback note") {
+    style extends s.notePanel
+
+    textarea field(aria-label: "What should change?", placeholder: "Add a comment…", rows: "3") {
+      style extends s.commentField {
+        minHeight: 92px
+        padding: t.s4
+        radius: t.radiusLg
+      }
+      style variant focus {
+        outline: { width: 2px, style: solid, color: t.accent }
+        outlineOffset: -2px
+      }
+      text noteText
     }
   }
 }

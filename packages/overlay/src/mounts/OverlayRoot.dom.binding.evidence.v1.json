@@ -1,0 +1,217 @@
+{
+  "schema": "binding.evidence.v1",
+  "producer": "paperclip-mount",
+  "source": "mounts/overlay.pcm",
+  "component": "OverlayRoot",
+  "target": "dom",
+  "complete": true,
+  "pcm_components": [
+    "OverlayRoot"
+  ],
+  "provenance": {
+    "inputs": [
+      {
+        "path": "mounts/overlay.pcm",
+        "sha256": "sha256:21fb51f55db1e7fd16857b02ca39cb815b4132cf94c54cc82512fb8c67e78c84"
+      },
+      {
+        "path": "manifests/runtime.ui.manifest.v1.json",
+        "sha256": "sha256:513964b9a72b1f9fa629d1da6215eccf8b5b46b8acb739aeeacf325899301865"
+      },
+      {
+        "path": "manifests/paraglide.ui.manifest.v1.json",
+        "sha256": "sha256:424876a8cf180df4f5c124035b7c18cfddecef53d935fd423492358e3d6086e7"
+      },
+      {
+        "path": "manifests/surfaces.ui.manifest.v1.json",
+        "sha256": "sha256:5bb520a2d9987a6827e122a659341492054cb7d6211880e79020ce9bef15ab62"
+      },
+      {
+        "path": "manifests/overlay.machine.manifest.v1.json",
+        "sha256": "sha256:bb54a5921ed780da18c87020872a52390c5f1cf79db984555000690119365cad"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "packages/overlay/src/mounts/overlay.mount.dom.ts",
+        "sha256": "sha256:7fcf12afc1fa3842d75ee8822b34355efa46596489bf015942220971e7b9ec99"
+      }
+    ]
+  },
+  "mounted_instances": [
+    {
+      "instance": "OverlayRoot",
+      "component": "OverlayRoot"
+    },
+    {
+      "instance": "OverlayRoot.when[corner].CornerDock",
+      "component": "CornerDock"
+    },
+    {
+      "instance": "OverlayRoot.when[corner].CornerDock.mount[content].CornerTrigger",
+      "component": "CornerTrigger"
+    },
+    {
+      "instance": "OverlayRoot.when[cue].CueDock",
+      "component": "CueDock"
+    },
+    {
+      "instance": "OverlayRoot.when[cue].CueDock.mount[content].PointCue",
+      "component": "PointCue"
+    },
+    {
+      "instance": "OverlayRoot.when[composer].ComposerScrim",
+      "component": "ComposerScrim"
+    },
+    {
+      "instance": "OverlayRoot.when[composer].ComposerScrim.mount[content].FeedbackComposer",
+      "component": "FeedbackComposer"
+    }
+  ],
+  "edges": [
+    {
+      "instance": "OverlayRoot",
+      "from": "overlay.ui.isIdle",
+      "to": "OverlayRoot.corner",
+      "kind": "slot",
+      "wildcard": false,
+      "privileged": false
+    },
+    {
+      "instance": "OverlayRoot.when[corner].CornerDock",
+      "from": "overlay.slot:content",
+      "to": "CornerDock.content",
+      "kind": "slot",
+      "wildcard": false,
+      "privileged": false
+    },
+    {
+      "instance": "OverlayRoot.when[corner].CornerDock.mount[content].CornerTrigger",
+      "from": "CornerTrigger.opened",
+      "to": "overlay.openClicked",
+      "kind": "signal",
+      "wildcard": false,
+      "privileged": false
+    },
+    {
+      "instance": "OverlayRoot",
+      "from": "overlay.ui.showCue",
+      "to": "OverlayRoot.cue",
+      "kind": "slot",
+      "wildcard": false,
+      "privileged": false
+    },
+    {
+      "instance": "OverlayRoot.when[cue].CueDock",
+      "from": "overlay.slot:content",
+      "to": "CueDock.content",
+      "kind": "slot",
+      "wildcard": false,
+      "privileged": false
+    },
+    {
+      "instance": "OverlayRoot.when[cue].CueDock.mount[content].PointCue",
+      "from": "overlay.ui.cueMessage",
+      "to": "PointCue.message",
+      "kind": "prop",
+      "wildcard": false,
+      "privileged": false
+    },
+    {
+      "instance": "OverlayRoot.when[cue].CueDock.mount[content].PointCue",
+      "from": "overlay.ui.closableCue",
+      "to": "PointCue.closable",
+      "kind": "prop",
+      "wildcard": false,
+      "privileged": false
+    },
+    {
+      "instance": "OverlayRoot.when[cue].CueDock.mount[content].PointCue",
+      "from": "overlay.ui.confirmationCue",
+      "to": "PointCue.confirmation",
+      "kind": "prop",
+      "wildcard": false,
+      "privileged": false
+    },
+    {
+      "instance": "OverlayRoot.when[cue].CueDock.mount[content].PointCue",
+      "from": "PointCue.exited",
+      "to": "overlay.exitClicked",
+      "kind": "signal",
+      "wildcard": false,
+      "privileged": false
+    },
+    {
+      "instance": "OverlayRoot",
+      "from": "overlay.ui.isComposing",
+      "to": "OverlayRoot.composer",
+      "kind": "slot",
+      "wildcard": false,
+      "privileged": false
+    },
+    {
+      "instance": "OverlayRoot.when[composer].ComposerScrim",
+      "from": "overlay.slot:content",
+      "to": "ComposerScrim.content",
+      "kind": "slot",
+      "wildcard": false,
+      "privileged": false
+    },
+    {
+      "instance": "OverlayRoot.when[composer].ComposerScrim.mount[content].FeedbackComposer",
+      "from": "overlay.ui.comment",
+      "to": "FeedbackComposer.comment",
+      "kind": "prop",
+      "wildcard": false,
+      "privileged": false
+    },
+    {
+      "instance": "OverlayRoot.when[composer].ComposerScrim.mount[content].FeedbackComposer",
+      "from": "overlay.ui.submitLabel",
+      "to": "FeedbackComposer.submitLabel",
+      "kind": "prop",
+      "wildcard": false,
+      "privileged": false
+    },
+    {
+      "instance": "OverlayRoot.when[composer].ComposerScrim.mount[content].FeedbackComposer",
+      "from": "overlay.ui.hideSpots",
+      "to": "FeedbackComposer.strict",
+      "kind": "prop",
+      "wildcard": false,
+      "privileged": false
+    },
+    {
+      "instance": "OverlayRoot.when[composer].ComposerScrim.mount[content].FeedbackComposer",
+      "from": "overlay.ui.requireComment",
+      "to": "FeedbackComposer.requireComment",
+      "kind": "prop",
+      "wildcard": false,
+      "privileged": false
+    },
+    {
+      "instance": "OverlayRoot.when[composer].ComposerScrim.mount[content].FeedbackComposer",
+      "from": "FeedbackComposer.commentChanged",
+      "to": "overlay.commentEdited",
+      "kind": "signal",
+      "wildcard": false,
+      "privileged": false
+    },
+    {
+      "instance": "OverlayRoot.when[composer].ComposerScrim.mount[content].FeedbackComposer",
+      "from": "FeedbackComposer.cancelled",
+      "to": "overlay.cancelClicked",
+      "kind": "signal",
+      "wildcard": false,
+      "privileged": false
+    },
+    {
+      "instance": "OverlayRoot.when[composer].ComposerScrim.mount[content].FeedbackComposer",
+      "from": "FeedbackComposer.submitted",
+      "to": "overlay.submitClicked",
+      "kind": "signal",
+      "wildcard": false,
+      "privileged": false
+    }
+  ]
+}

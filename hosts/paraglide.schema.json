@@ -1,0 +1,18 @@
+{
+  "schema": "host.schema.v1",
+  "host": "paraglide/v1",
+  "capabilities": {
+    "llm": { "requires_budget": true, "tools_default": "none" },
+    "store": { "requires_scope": true, "cas_supported": true },
+    "http": { "requires_allowlist": true },
+    "blob": { "max_mb": 250 },
+    "fs_workspace": { "requires_scope": true, "folder_scoped": true },
+    "shell_watch": { "requires_budget": false, "max_cost_usd": 0 },
+    "surface": { "tab_scoped": true }
+  },
+  "default_limits": {
+    "max_step_ms": 50,
+    "max_payload_bytes": 65536,
+    "max_storage_mb": 50
+  }
+}

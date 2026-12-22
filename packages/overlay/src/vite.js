@@ -83,8 +83,27 @@ export function paraglideVite(options = {}) {
         '--token', reporterToken,
         '--runner-token', runnerToken,
       ];
-      if (options.agent || process.env.PARAGLIDE_LOCAL_AGENT) {
-        args.push('--agent', options.agent || process.env.PARAGLIDE_LOCAL_AGENT);
+      const explicitAgent = options.agent || process.env.PARAGLIDE_LOCAL_AGENT;
+      let agentCmd = explicitAgent;
+      if (!agentCmd && options.autoAgent !== false) {
+        let probe = path.resolve(rootDir);
+        let devloopRepo = null;
+        for (let depth = 0; depth < 4; depth++) {
+          if (fs.existsSync(path.join(probe, 'devloop.toml'))) {
+            devloopRepo = probe;
+            break;
+          }
+          const parent = path.dirname(probe);
+          if (parent === probe) break;
+          probe = parent;
+        }
+        const devloopBin = path.join(os.homedir(), '.local/bin/devloop');
+        if (devloopRepo && fs.existsSync(devloopBin)) {
+          agentCmd = `"${devloopBin}" local --repo "${devloopRepo}"`;
+        }
+      }
+      if (agentCmd) {
+        args.push('--agent', agentCmd);
       }
       const syncGithub = options.syncGithub ?? (process.env.PARAGLIDE_SYNC_GITHUB === '1' || process.env.PARAGLIDE_SYNC_GITHUB === 'true');
       if (syncGithub) {

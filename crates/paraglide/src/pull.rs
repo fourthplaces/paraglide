@@ -8,12 +8,32 @@
 
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use serde::Deserialize;
 use tokio::process::Command;
 use tokio::sync::Semaphore;
 
+use crate::domain::GradePacket;
 use crate::store::ClaimedJob;
+
+#[derive(Debug, Deserialize)]
+struct WorkerReceipt {
+    head_sha: String,
+    checks_passed: bool,
+    conservative_score_over_11: f32,
+    blockers: u32,
+    sheet_md: String,
+    #[serde(default)]
+    recorded_at: Option<u64>,
+}
+
+fn now_secs() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
 
 #[derive(Debug, Clone)]
 pub struct PullConfig {
@@ -34,7 +54,7 @@ pub async fn run_pull_loop(cfg: PullConfig) -> Result<(), Box<dyn std::error::Er
         .timeout(Duration::from_secs(30))
         .build()?;
     let sem = Arc::new(Semaphore::new(cfg.concurrency.max(1)));
-    let claim_url = format!("{}/v1/runner/claim", cfg.hub_url.trim_end_matches('/'));
+    let claim_url = format!("{}/v1/claim", cfg.hub_url.trim_end_matches('/'));
 
     eprintln!(
         "paraglide pull: worker='{}' hub={} repos={:?} concurrency={}",
@@ -101,6 +121,8 @@ async fn execute_claimed_job(cfg: &PullConfig, client: &reqwest::Client, job: Cl
     let tmp_dir = cfg.workdir.join(".paraglide");
     let _ = std::fs::create_dir_all(&tmp_dir);
     let job_path = tmp_dir.join(format!("pull-job-{}.json", job.case.case_id));
+    let receipt_path = tmp_dir.join(format!("pull-receipt-{}.json", job.case.case_id));
+    let _ = std::fs::remove_file(&receipt_path);
     if let Ok(json) = serde_json::to_string_pretty(&job) {
         let _ = std::fs::write(&job_path, json);
     }
@@ -115,6 +137,7 @@ async fn execute_claimed_job(cfg: &PullConfig, client: &reqwest::Client, job: Cl
         .arg(&cfg.exec_cmd)
         .current_dir(&cfg.workdir)
         .env("PARAGLIDE_JOB_FILE", &job_path)
+        .env("PARAGLIDE_RECEIPT_FILE", &receipt_path)
         .env("PARAGLIDE_CASE_ID", &job.case.case_id)
         .env("PARAGLIDE_LEASE_EPOCH", job.lease_epoch.to_string())
         .env("PARAGLIDE_REPO", &job.case.target_repo)
@@ -135,8 +158,13 @@ async fn execute_claimed_job(cfg: &PullConfig, client: &reqwest::Client, job: Cl
         Err(e) => Err(format!("spawn error: {e}")),
     };
 
-    // Always delete temporary job file on exit.
+    let receipt = std::fs::read_to_string(&receipt_path)
+        .ok()
+        .and_then(|raw| serde_json::from_str::<WorkerReceipt>(&raw).ok());
+
+    // Always delete temporary job and receipt files on exit.
     let _ = std::fs::remove_file(&job_path);
+    let _ = std::fs::remove_file(&receipt_path);
 
     let event_url = format!(
         "{}/v1/cases/{}/events",
@@ -145,16 +173,37 @@ async fn execute_claimed_job(cfg: &PullConfig, client: &reqwest::Client, job: Cl
     );
     match status {
         Ok(s) if s.success() => {
-            let _ = client
-                .post(&event_url)
-                .bearer_auth(&cfg.runner_token)
-                .json(&serde_json::json!({
-                    "kind": "resolve_local",
-                    "lease_epoch": job.lease_epoch,
-                    "summary": format!("Completed by worker {}", cfg.worker_id),
-                }))
-                .send()
-                .await;
+            if let Some(r) = receipt {
+                let grade = GradePacket {
+                    head_sha: r.head_sha,
+                    checks_passed: r.checks_passed,
+                    conservative_score_over_11: r.conservative_score_over_11,
+                    blockers: r.blockers,
+                    sheet_md: r.sheet_md,
+                    recorded_at: r.recorded_at.unwrap_or_else(now_secs),
+                };
+                let _ = client
+                    .post(&event_url)
+                    .bearer_auth(&cfg.runner_token)
+                    .json(&serde_json::json!({
+                        "kind": "grade",
+                        "lease_epoch": job.lease_epoch,
+                        "grade": grade,
+                    }))
+                    .send()
+                    .await;
+            } else {
+                let _ = client
+                    .post(&event_url)
+                    .bearer_auth(&cfg.runner_token)
+                    .json(&serde_json::json!({
+                        "kind": "resolve_local",
+                        "lease_epoch": job.lease_epoch,
+                        "summary": format!("Completed by worker {}", cfg.worker_id),
+                    }))
+                    .send()
+                    .await;
+            }
         }
         Ok(s) => {
             let _ = client

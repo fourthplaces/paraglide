@@ -1121,3 +1121,65 @@ fn mcp_waiter_heartbeat_yields_when_fresh_and_clears_when_stale() {
         1000 + paraglide::mcp::MCP_WAITER_TTL_SECS + 1
     ));
 }
+
+#[tokio::test]
+async fn m3_1_pull_worker_claims_from_hub_and_forwards_grade_receipt() {
+    let dir = TempDir::new().unwrap();
+    let db = dir.path().join("hub.db");
+    let mut store = ParaglideStore::open(&db).unwrap();
+    let auth = human_auth("app.dev.omono.io", "reporter-pull", ReporterRole::Team);
+    let draft = make_draft(
+        "sub-pull-1",
+        "fourthplaces/omono",
+        DestinationVisibility::Private,
+        "Button broken",
+        Some("fp-pull-1"),
+        None,
+    );
+    let sub = store.upsert_submission(&auth, draft, 100).unwrap();
+    let case_id = sub.case_id.clone();
+
+    let store_arc = Arc::new(Mutex::new(store));
+    let state = HubState {
+        store: store_arc.clone(),
+        wake: Arc::new(Notify::new()),
+        bearer_token: "rep_tok_test_123456".into(),
+        runner_token: "run_tok_test_123456".into(),
+        signing_secret: None,
+        allowed_origins: vec![],
+        local_mode: true,
+        workdir: dir.path().to_path_buf(),
+    };
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let server = tokio::spawn(async move {
+        axum::serve(listener, router(state)).await.unwrap();
+    });
+
+    let exec_cmd = r###"cat > "$PARAGLIDE_RECEIPT_FILE" << 'EOF'
+{"head_sha":"deadbeef1234","checks_passed":true,"conservative_score_over_11":9.5,"blockers":0,"sheet_md":"## Fractal Grade 9.5/11\nHOLDS"}
+EOF"###;
+
+    paraglide::pull::run_pull_loop(paraglide::pull::PullConfig {
+        hub_url: format!("http://{addr}"),
+        runner_token: "run_tok_test_123456".into(),
+        worker_id: "studio-test".into(),
+        repos: vec!["fourthplaces/omono".into()],
+        concurrency: 1,
+        exec_cmd: exec_cmd.into(),
+        workdir: dir.path().to_path_buf(),
+        ttl_secs: 120,
+        poll_secs: 1,
+        once: true,
+    })
+    .await
+    .unwrap();
+
+    server.abort();
+    let case = store_arc.lock().unwrap().get_case(&case_id).unwrap().unwrap();
+    let grade = case.grade.expect("pull worker must forward GradePacket to Hub");
+    assert_eq!(grade.head_sha, "deadbeef1234");
+    assert!(grade.checks_passed);
+    assert_eq!(grade.blockers, 0);
+    assert!((grade.conservative_score_over_11 - 9.5).abs() < 0.01);
+}

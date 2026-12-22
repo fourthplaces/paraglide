@@ -9,6 +9,14 @@ protected_paths = [
   "contracts/",
 ]
 
+verify = [
+  "cargo test --workspace",
+  "cargo clippy --workspace --all-targets -- -D warnings",
+  "npm test",
+]
+
+skills = ["fractal"]
+
 [routing]
 default = ["agy:gemini-4-neon-high", "claude:opus"]
 ui      = ["claude:opus", "agy:gemini-4-neon-high"]
@@ -23,11 +31,3 @@ use_cases = ".fractal/USE-CASES.md"
 start = "npm --prefix examples/demo-app run dev -- --port {port} --strictPort"
 url = "http://127.0.0.1:{port}/"
 ready_timeout_secs = 25
-
-verify = [
-  "cargo test --workspace",
-  "cargo clippy --workspace --all-targets -- -D warnings",
-  "npm test",
-]
-
-skills = ["fractal"]

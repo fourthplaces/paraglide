@@ -603,14 +603,39 @@ pub fn router(state: HubState) -> Router {
         .with_state(state)
 }
 
+async fn capture_pre_edit_safety_ref(workdir: &std::path::Path, case_id: &str) -> Option<String> {
+    let out = Command::new("git")
+        .args(["stash", "create", &format!("paraglide-pre-edit-{case_id}")])
+        .current_dir(workdir)
+        .output()
+        .await
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let sha = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    if sha.is_empty() {
+        None
+    } else {
+        Some(sha)
+    }
+}
+
 /// Transparent background local auto-dispatcher for `paraglide dev --agent "<cmd>"`.
 ///
-/// Writes a per-case job file fail-closed, invokes the configured local agent command,
-/// never clobbers `NeedsReporterReply` or an explicit `paraglide_propose` summary, and
-/// wakes cleanly on either `notify_one()` or the next lease expiry timer.
-pub fn spawn_local_auto_dispatcher(state: HubState, agent_cmd: String) {
+/// Writes a per-case job file fail-closed, yields automatically if an interactive MCP
+/// `paraglide_wait` client is attached, snapshots dirty working trees via `git stash create`
+/// before invoking the local agent command, never clobbers `NeedsReporterReply` or an explicit
+/// `paraglide_propose` summary, and wakes cleanly on either `notify_one()` or lease expiry.
+pub fn spawn_local_auto_dispatcher(state: HubState, db_path: PathBuf, agent_cmd: String) {
     tokio::spawn(async move {
         loop {
+            // Yield cleanly to an actively attached interactive MCP chat session (Claude/Antigravity/Codex/Mothership)
+            // so Mode A (auto-exec) and Mode B (MCP) never double-edit the developer's checkout.
+            if crate::mcp::is_mcp_waiter_active(&db_path, now_secs()) {
+                let _ = tokio::time::timeout(Duration::from_secs(1), state.wake.notified()).await;
+                continue;
+            }
             let claimed = {
                 let mut store = state.store.lock().expect("store lock");
                 store.claim_next_case("local-auto-agent", &[], 600, now_secs())
@@ -659,6 +684,14 @@ pub fn spawn_local_auto_dispatcher(state: HubState, agent_cmd: String) {
                         continue;
                     }
 
+                    let pre_edit_ref =
+                        capture_pre_edit_safety_ref(&state.workdir, &job.case.case_id).await;
+                    if let Some(ref sha) = pre_edit_ref {
+                        eprintln!(
+                            "paraglide dev: pre-edit safety snapshot {sha} (restore: git checkout {sha} -- .)"
+                        );
+                    }
+
                     eprintln!(
                         "paraglide dev: dispatching {} (epoch {}) to local agent `{}`...",
                         job.case.case_id, job.lease_epoch, agent_cmd
@@ -672,6 +705,9 @@ pub fn spawn_local_auto_dispatcher(state: HubState, agent_cmd: String) {
                         .env("PARAGLIDE_LEASE_EPOCH", job.lease_epoch.to_string())
                         .env("PARAGLIDE_RUNNER_TOKEN", &state.runner_token)
                         .kill_on_drop(true);
+                    if let Some(ref sha) = pre_edit_ref {
+                        cmd.env("PARAGLIDE_PRE_EDIT_REF", sha);
+                    }
 
                     // P1-3: Bounded child lifecycle (540s < 600s lease TTL); kills hung children cleanly.
                     let outcome: Result<std::process::ExitStatus, String> = match cmd.spawn() {
@@ -766,6 +802,7 @@ pub fn spawn_local_auto_dispatcher(state: HubState, agent_cmd: String) {
 pub async fn serve(
     addr: SocketAddr,
     state: HubState,
+    db_path: PathBuf,
     agent_cmd: Option<String>,
 ) -> std::io::Result<()> {
     if state.local_mode && !addr.ip().is_loopback() {
@@ -775,7 +812,7 @@ pub async fn serve(
         ));
     }
     if let Some(cmd) = agent_cmd {
-        spawn_local_auto_dispatcher(state.clone(), cmd);
+        spawn_local_auto_dispatcher(state.clone(), db_path, cmd);
     }
     let listener = tokio::net::TcpListener::bind(addr).await?;
     eprintln!(

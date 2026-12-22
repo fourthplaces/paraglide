@@ -53,3 +53,14 @@ test('paraglideVite handles missing binary ENOENT without crashing host Vite (P1
   assert.equal(middlewares[0].prefix, '/__paraglide');
   httpServer.emit('close');
 });
+
+test('paraglideVite uses exact regex aliases so host subpath imports like /react are never hijacked', () => {
+  const plugin = paraglideVite();
+  const cfg = plugin.config({ root: __dirname });
+  const aliases = cfg?.resolve?.alias || [];
+  for (const entry of aliases) {
+    assert.ok(entry.find instanceof RegExp, `alias ${entry.find} must be exact RegExp`);
+    assert.equal(entry.find.test('@fourthplaces/machine-runtime/react'), false);
+    assert.equal(entry.find.test('@dotwork/pc-dom/subpath'), false);
+  }
+});

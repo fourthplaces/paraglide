@@ -1,0 +1,19 @@
+base_branch = "main"
+max_open_prs = 5
+max_fix_passes = 2
+default_agent = "agy"
+pr_label = "devloop"
+
+protected_paths = [
+  "paraglide.rail",
+  "machines/overlay.machine",
+  "contracts/",
+]
+
+verify = [
+  "cargo test --workspace",
+  "cargo clippy --workspace --all-targets -- -D warnings",
+  "npm test",
+]
+
+skills = ["fractal"]

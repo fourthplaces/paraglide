@@ -8,6 +8,7 @@ import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import net from 'node:net';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -49,11 +50,11 @@ export function paraglideVite(options = {}) {
       const alias = [];
       if (fs.existsSync(PC_DOM_ENTRY)) {
         allow.push(path.dirname(path.dirname(PC_DOM_ENTRY)));
-        alias.push({ find: '@dotwork/pc-dom', replacement: PC_DOM_ENTRY });
+        alias.push({ find: /^@dotwork\/pc-dom$/, replacement: PC_DOM_ENTRY });
       }
       if (fs.existsSync(MACHINE_RT_ENTRY)) {
         allow.push(path.dirname(MACHINE_RT_ENTRY));
-        alias.push({ find: '@fourthplaces/machine-runtime', replacement: MACHINE_RT_ENTRY });
+        alias.push({ find: /^@fourthplaces\/machine-runtime$/, replacement: MACHINE_RT_ENTRY });
       }
       return {
         resolve: { alias },
@@ -70,9 +71,10 @@ export function paraglideVite(options = {}) {
         path.resolve(OVERLAY_ROOT, '../../target/release/paraglide'),
         path.resolve(OVERLAY_ROOT, '../../target/debug/paraglide'),
         path.resolve(rootDir, '../../target/debug/paraglide'),
+        path.join(os.homedir(), '.local/bin/paraglide'),
         'paraglide',
       ].filter(Boolean);
-      const bin = binCandidates.find((p) => p === 'paraglide' || fs.existsSync(p)) || 'paraglide';
+      const bin = options.binaryPath || binCandidates.find((p) => p === 'paraglide' || fs.existsSync(p)) || 'paraglide';
 
       const args = [
         'dev',

@@ -1101,3 +1101,23 @@ fn m3_github_issue_reconciler_idempotent_and_signed_tokens() {
     assert!(verify_signed_token(secret, &tok, 5000).is_err(), "expired token must fail");
     assert!(verify_signed_token("wrong-secret-0000000", &tok, 1000).is_err(), "tampered secret must fail");
 }
+
+#[test]
+fn mcp_waiter_heartbeat_yields_when_fresh_and_clears_when_stale() {
+    let dir = TempDir::new().unwrap();
+    let db = dir.path().join(".paraglide").join("paraglide.db");
+    assert!(!paraglide::mcp::is_mcp_waiter_active(&db, 1000));
+
+    let hb = paraglide::mcp::mcp_waiter_heartbeat_path(&db);
+    std::fs::create_dir_all(hb.parent().unwrap()).unwrap();
+    std::fs::write(&hb, "1000").unwrap();
+    assert!(paraglide::mcp::is_mcp_waiter_active(&db, 1000));
+    assert!(paraglide::mcp::is_mcp_waiter_active(
+        &db,
+        1000 + paraglide::mcp::MCP_WAITER_TTL_SECS
+    ));
+    assert!(!paraglide::mcp::is_mcp_waiter_active(
+        &db,
+        1000 + paraglide::mcp::MCP_WAITER_TTL_SECS + 1
+    ));
+}

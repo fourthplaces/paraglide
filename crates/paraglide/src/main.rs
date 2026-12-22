@@ -185,7 +185,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 local_mode: true,
                 workdir,
             };
-            hub::serve(bind, state, agent).await?;
+            hub::serve(bind, state, db, agent).await?;
         }
         Commands::Serve {
             bind,
@@ -220,7 +220,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 local_mode: false,
                 workdir,
             };
-            hub::serve(bind, state, None).await?;
+            hub::serve(bind, state, db, None).await?;
         }
         Commands::Pull {
             hub,

@@ -41,6 +41,54 @@ struct RpcRequest {
     params: Value,
 }
 
+pub const MCP_WAITER_TTL_SECS: u64 = 35;
+
+/// Sibling heartbeat file marking an actively attached interactive MCP `paraglide_wait` client
+/// so `paraglide dev --agent` yields and never double-edits the developer's local checkout.
+pub fn mcp_waiter_heartbeat_path(db_path: &Path) -> std::path::PathBuf {
+    db_path
+        .parent()
+        .unwrap_or_else(|| Path::new("."))
+        .join("mcp-waiter.heartbeat")
+}
+
+/// Returns `true` when an interactive MCP `paraglide_wait` client heartbeated within TTL.
+pub fn is_mcp_waiter_active(db_path: &Path, now: u64) -> bool {
+    let path = mcp_waiter_heartbeat_path(db_path);
+    let Ok(raw) = std::fs::read_to_string(&path) else {
+        return false;
+    };
+    let Ok(ts) = raw.trim().parse::<u64>() else {
+        return false;
+    };
+    now.saturating_sub(ts) <= MCP_WAITER_TTL_SECS
+}
+
+struct WaiterHeartbeatGuard {
+    path: std::path::PathBuf,
+}
+
+impl WaiterHeartbeatGuard {
+    fn touch(db_path: &Path) -> Self {
+        let path = mcp_waiter_heartbeat_path(db_path);
+        if let Some(parent) = path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let _ = std::fs::write(&path, now_secs().to_string());
+        Self { path }
+    }
+
+    fn refresh(&self) {
+        let _ = std::fs::write(&self.path, now_secs().to_string());
+    }
+}
+
+impl Drop for WaiterHeartbeatGuard {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.path);
+    }
+}
+
 fn now_secs() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -161,7 +209,9 @@ pub async fn call_tool(
                 .unwrap_or(15_000)
                 .min(30_000);
             let deadline = Instant::now() + Duration::from_millis(wait_ms);
+            let heartbeat = WaiterHeartbeatGuard::touch(db_path);
             loop {
+                heartbeat.refresh();
                 {
                     let mut store = ParaglideStore::open(db_path).map_err(|e| e.to_string())?;
                     if let Some(job) = store

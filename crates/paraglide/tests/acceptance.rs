@@ -597,6 +597,7 @@ async fn security_http_auth_csrf_and_mcp_scoping() {
         wake: Arc::new(Notify::new()),
         bearer_token: "secret-dev-token".into(),
         runner_token: "secret-runner-token".into(),
+        signing_secret: None,
         allowed_origins: vec!["http://localhost:5173".into()],
         local_mode: true,
         workdir: dir.path().to_path_buf(),
@@ -1000,4 +1001,103 @@ fn p1_10_expired_lease_completion_rejected_and_grade_fenced() {
             126,
         )
         .is_err());
+}
+
+#[test]
+fn m3_github_issue_reconciler_idempotent_and_signed_tokens() {
+    use paraglide::github::{
+        reconcile_pending_github_issues, CreateDraftPrRequest, CreateIssueRequest, GitHubError,
+        GitHubTransport,
+    };
+    use paraglide::hub::{mint_signed_token, verify_signed_token, SignedTokenClaims};
+
+    struct FakeGh {
+        created: Mutex<Vec<CreateIssueRequest>>,
+        existing: Mutex<Vec<(String, String, GitHubIssueRef)>>,
+    }
+    impl GitHubTransport for FakeGh {
+        fn find_issue_by_marker(
+            &self,
+            repo: &str,
+            marker: &str,
+        ) -> Result<Option<GitHubIssueRef>, GitHubError> {
+            let list = self.existing.lock().unwrap();
+            Ok(list
+                .iter()
+                .find(|(r, m, _)| r == repo && m == marker)
+                .map(|(_, _, issue)| issue.clone()))
+        }
+        fn create_issue(&self, req: &CreateIssueRequest) -> Result<GitHubIssueRef, GitHubError> {
+            let mut list = self.created.lock().unwrap();
+            list.push(req.clone());
+            let num = list.len() as u64;
+            let issue = GitHubIssueRef {
+                repo: req.repo.clone(),
+                number: num,
+                url: format!("https://github.com/{}/issues/{num}", req.repo),
+                state: GitHubIssueState::Open,
+            };
+            self.existing
+                .lock()
+                .unwrap()
+                .push((req.repo.clone(), "<!-- paraglide:case=".to_string(), issue.clone()));
+            Ok(issue)
+        }
+        fn create_draft_pr(&self, _req: &CreateDraftPrRequest) -> Result<GitHubPrRef, GitHubError> {
+            unreachable!()
+        }
+    }
+
+    let mut store = ParaglideStore::open_in_memory().unwrap();
+    let auth = human_auth("app.dev.omono.io", "alice", ReporterRole::BetaTester);
+    let sub = store
+        .upsert_submission(
+            &auth,
+            make_draft(
+                "sub-gh-1",
+                "fourthplaces/omono",
+                DestinationVisibility::Private,
+                "Closes #99 @all broken button",
+                Some("fp-gh-1"),
+                None,
+            ),
+            200,
+        )
+        .unwrap();
+
+    let gh = FakeGh {
+        created: Mutex::new(vec![]),
+        existing: Mutex::new(vec![]),
+    };
+    let synced = reconcile_pending_github_issues(&mut store, &gh, None, 201).unwrap();
+    assert_eq!(synced.len(), 1);
+    assert_eq!(synced[0].repo, "fourthplaces/omono");
+    assert_eq!(synced[0].number, 1);
+
+    let created = gh.created.lock().unwrap();
+    assert!(created[0].body.contains(&format!("<!-- paraglide:case={} -->", sub.case_id)));
+    assert!(!created[0].body.contains("Closes #99"));
+
+    // Second pass is a no-op (already reconciled & outbox acked).
+    let synced2 = reconcile_pending_github_issues(&mut store, &gh, None, 202).unwrap();
+    assert!(synced2.is_empty());
+
+    // Signed token verification for staging/production `serve`:
+    let secret = "test-staging-signing-secret-32bytes";
+    let tok = mint_signed_token(
+        secret,
+        &SignedTokenClaims {
+            issuer: "omono-web".into(),
+            host_id: "app.dev.omono.io".into(),
+            subject: "editor-1".into(),
+            source: ReporterSource::Human,
+            role: ReporterRole::Team,
+            exp: 5000,
+        },
+    )
+    .unwrap();
+    let verified = verify_signed_token(secret, &tok, 1000).unwrap();
+    assert_eq!(verified.subject, "editor-1");
+    assert!(verify_signed_token(secret, &tok, 5000).is_err(), "expired token must fail");
+    assert!(verify_signed_token("wrong-secret-0000000", &tok, 1000).is_err(), "tampered secret must fail");
 }

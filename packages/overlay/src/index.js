@@ -122,7 +122,7 @@ function strokeToSvgPath(points) {
 
 export class ParaglideChannelElement extends HTMLElement {
   static get observedAttributes() {
-    return ['endpoint', 'project-id', 'privacy', 'theme', 'mode'];
+    return ['endpoint', 'project-id', 'repo', 'privacy', 'theme', 'mode', 'auth-token'];
   }
 
   constructor() {
@@ -169,6 +169,8 @@ export class ParaglideChannelElement extends HTMLElement {
 
   get endpoint() { return this.getAttribute('endpoint') || '/__paraglide'; }
   get projectId() { return this.getAttribute('project-id') || 'demo'; }
+  get repo() { return this.getAttribute('repo') || ''; }
+  get authToken() { return this.getAttribute('auth-token') || ''; }
   // Fail-closed privacy parsing: omitted or exact case-insensitive "standard" -> standard;
   // any other explicit value (e.g. "Strict", "strict", "local_only") -> strict!
   get privacy() {
@@ -460,7 +462,7 @@ export class ParaglideChannelElement extends HTMLElement {
     const isStrict = this.privacy === 'strict';
     const vw = Math.max(window.innerWidth, 1);
     const vh = Math.max(window.innerHeight, 1);
-    const targetRepo = this.mode === 'dev' ? 'local/dev' : this.projectId;
+    const targetRepo = this.repo || (this.mode === 'dev' ? 'local/dev' : this.projectId);
     const destinationVisibility = 'private';
     const privacyMode = isStrict ? 'strict' : 'standard';
 
@@ -527,9 +529,17 @@ export class ParaglideChannelElement extends HTMLElement {
     };
 
     const payloadSha = await canonicalConsentSha256(capture, targetRepo, destinationVisibility, privacyMode);
+    const headers = { 'Content-Type': 'application/json' };
+    const token =
+      typeof this.getAuthToken === 'function'
+        ? await this.getAuthToken()
+        : this.authToken;
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
     const res = await fetch(`${this.endpoint}/v1/submissions/${encodeURIComponent(id)}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       signal,
       body: JSON.stringify({
         submission_id: id,
@@ -554,4 +564,46 @@ export class ParaglideChannelElement extends HTMLElement {
 
 if (typeof customElements !== 'undefined' && !customElements.get('paraglide-channel')) {
   customElements.define('paraglide-channel', ParaglideChannelElement);
+}
+
+/**
+ * 1-line idempotent drop-in host integration for React, Straight Metal DOM, Tauri, and plain web apps.
+ *
+ * - In local dev (`mode: 'dev'`): talks to same-origin `/__paraglide` served transparently by `paraglideVite()`.
+ * - In staging / production: talks to `endpoint` (e.g. `VITE_PARAGLIDE_URL`) with signed Bearer auth.
+ * - Returns an unmount/update handle; safe to call repeatedly under HMR.
+ */
+export function mountParaglide(options = {}) {
+  if (typeof document === 'undefined' || !document.body) {
+    return { element: null, update() {}, unmount() {} };
+  }
+  const existing = document.querySelector('paraglide-channel[data-paraglide-managed="true"]');
+  const el = existing || document.createElement('paraglide-channel');
+  el.setAttribute('data-paraglide-managed', 'true');
+
+  const applyOptions = (opts) => {
+    if (opts.endpoint) el.setAttribute('endpoint', opts.endpoint);
+    else if (!el.getAttribute('endpoint')) el.setAttribute('endpoint', '/__paraglide');
+    if (opts.projectId) el.setAttribute('project-id', opts.projectId);
+    if (opts.repo) el.setAttribute('repo', opts.repo);
+    if (opts.mode) el.setAttribute('mode', opts.mode);
+    if (opts.theme) el.setAttribute('theme', opts.theme);
+    if (opts.privacy) el.setAttribute('privacy', opts.privacy);
+    if (opts.authToken) el.setAttribute('auth-token', opts.authToken);
+    if (typeof opts.getAuthToken === 'function') {
+      el.getAuthToken = opts.getAuthToken;
+    }
+  };
+
+  applyOptions(options);
+  if (!el.isConnected) {
+    document.body.appendChild(el);
+  }
+  return {
+    element: el,
+    update: applyOptions,
+    unmount: () => {
+      if (el.isConnected) el.remove();
+    },
+  };
 }

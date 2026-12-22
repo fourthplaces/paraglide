@@ -46,14 +46,14 @@ export function paraglideVite(options = {}) {
     config(userConfig) {
       const appRoot = path.resolve(userConfig?.root || process.cwd());
       const allow = [appRoot, OVERLAY_ROOT];
-      const alias = {};
+      const alias = [];
       if (fs.existsSync(PC_DOM_ENTRY)) {
         allow.push(path.dirname(path.dirname(PC_DOM_ENTRY)));
-        alias['@dotwork/pc-dom'] = PC_DOM_ENTRY;
+        alias.push({ find: '@dotwork/pc-dom', replacement: PC_DOM_ENTRY });
       }
       if (fs.existsSync(MACHINE_RT_ENTRY)) {
         allow.push(path.dirname(MACHINE_RT_ENTRY));
-        alias['@fourthplaces/machine-runtime'] = MACHINE_RT_ENTRY;
+        alias.push({ find: '@fourthplaces/machine-runtime', replacement: MACHINE_RT_ENTRY });
       }
       return {
         resolve: { alias },
@@ -66,8 +66,10 @@ export function paraglideVite(options = {}) {
       const dbPath = options.db || path.join(rootDir, '.paraglide', 'paraglide.db');
       const binCandidates = [
         options.binaryPath,
+        process.env.PARAGLIDE_BIN,
+        path.resolve(OVERLAY_ROOT, '../../target/release/paraglide'),
+        path.resolve(OVERLAY_ROOT, '../../target/debug/paraglide'),
         path.resolve(rootDir, '../../target/debug/paraglide'),
-        path.resolve(rootDir, '../../target/release/paraglide'),
         'paraglide',
       ].filter(Boolean);
       const bin = binCandidates.find((p) => p === 'paraglide' || fs.existsSync(p)) || 'paraglide';
@@ -79,8 +81,16 @@ export function paraglideVite(options = {}) {
         '--token', reporterToken,
         '--runner-token', runnerToken,
       ];
-      if (options.agent) {
-        args.push('--agent', options.agent);
+      if (options.agent || process.env.PARAGLIDE_LOCAL_AGENT) {
+        args.push('--agent', options.agent || process.env.PARAGLIDE_LOCAL_AGENT);
+      }
+      const syncGithub = options.syncGithub ?? (process.env.PARAGLIDE_SYNC_GITHUB === '1' || process.env.PARAGLIDE_SYNC_GITHUB === 'true');
+      if (syncGithub) {
+        args.push('--sync-github');
+      }
+      const githubRepo = options.githubRepo || options.repo || process.env.PARAGLIDE_GITHUB_REPO;
+      if (githubRepo) {
+        args.push('--github-repo', githubRepo);
       }
 
       daemonUrl = `http://127.0.0.1:${port}`;

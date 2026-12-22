@@ -21,6 +21,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use tokio::process::Command;
 use tokio::sync::Notify;
 
@@ -36,9 +37,84 @@ pub struct HubState {
     pub wake: Arc<Notify>,
     pub bearer_token: String,
     pub runner_token: String,
+    /// Optional HMAC-SHA256 signing secret required for non-local `paraglide serve` (staging/prod).
+    pub signing_secret: Option<String>,
     pub allowed_origins: Vec<String>,
     pub local_mode: bool,
     pub workdir: PathBuf,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SignedTokenClaims {
+    pub issuer: String,
+    pub host_id: String,
+    pub subject: String,
+    pub source: ReporterSource,
+    pub role: ReporterRole,
+    pub exp: u64,
+}
+
+fn hmac_sha256_hex(secret: &[u8], message: &[u8]) -> String {
+    const BLOCK: usize = 64;
+    let mut key_block = [0u8; BLOCK];
+    if secret.len() > BLOCK {
+        let hashed = Sha256::digest(secret);
+        key_block[..hashed.len()].copy_from_slice(&hashed);
+    } else {
+        key_block[..secret.len()].copy_from_slice(secret);
+    }
+    let mut ipad = [0x36u8; BLOCK];
+    let mut opad = [0x5cu8; BLOCK];
+    for i in 0..BLOCK {
+        ipad[i] ^= key_block[i];
+        opad[i] ^= key_block[i];
+    }
+    let mut inner = Sha256::new();
+    inner.update(ipad);
+    inner.update(message);
+    let inner_digest = inner.finalize();
+
+    let mut outer = Sha256::new();
+    outer.update(opad);
+    outer.update(inner_digest);
+    hex::encode(outer.finalize())
+}
+
+/// Mints a signed `pgtok_v1.<hex_claims>.<hex_hmac_sha256>` token for staging/production hosts.
+pub fn mint_signed_token(secret: &str, claims: &SignedTokenClaims) -> Result<String, String> {
+    if secret.len() < 16 {
+        return Err("signing secret must be at least 16 bytes".into());
+    }
+    let claims_json = serde_json::to_vec(claims).map_err(|e| e.to_string())?;
+    let payload_hex = hex::encode(&claims_json);
+    let sig = hmac_sha256_hex(secret.as_bytes(), payload_hex.as_bytes());
+    Ok(format!("pgtok_v1.{payload_hex}.{sig}"))
+}
+
+/// Verifies a signed `pgtok_v1.<hex_claims>.<hex_hmac_sha256>` token in constant time.
+pub fn verify_signed_token(
+    secret: &str,
+    token: &str,
+    now: u64,
+) -> Result<SignedTokenClaims, StatusCode> {
+    let mut parts = token.split('.');
+    let prefix = parts.next().ok_or(StatusCode::UNAUTHORIZED)?;
+    let payload_hex = parts.next().ok_or(StatusCode::UNAUTHORIZED)?;
+    let supplied_sig = parts.next().ok_or(StatusCode::UNAUTHORIZED)?;
+    if prefix != "pgtok_v1" || parts.next().is_some() {
+        return Err(StatusCode::UNAUTHORIZED);
+    }
+    let expected_sig = hmac_sha256_hex(secret.as_bytes(), payload_hex.as_bytes());
+    if !constant_time_eq(supplied_sig, &expected_sig) {
+        return Err(StatusCode::UNAUTHORIZED);
+    }
+    let bytes = hex::decode(payload_hex).map_err(|_| StatusCode::UNAUTHORIZED)?;
+    let claims: SignedTokenClaims =
+        serde_json::from_slice(&bytes).map_err(|_| StatusCode::UNAUTHORIZED)?;
+    if claims.exp <= now {
+        return Err(StatusCode::UNAUTHORIZED);
+    }
+    Ok(claims)
 }
 
 fn now_secs() -> u64 {
@@ -108,10 +184,27 @@ fn authenticate_reporter(
 ) -> Result<(AuthContext, Option<String>), StatusCode> {
     let allowed_origin = validate_request_origin(state, headers)?;
     let supplied = extract_bearer(headers).ok_or(StatusCode::UNAUTHORIZED)?;
-    if !constant_time_eq(supplied, &state.bearer_token) {
-        return Err(StatusCode::UNAUTHORIZED);
+
+    // Staging & Production (`local_mode == false`): strictly require HMAC-SHA256 signed host token.
+    if !state.local_mode {
+        let secret = state
+            .signing_secret
+            .as_deref()
+            .filter(|s| s.len() >= 16)
+            .ok_or(StatusCode::NOT_IMPLEMENTED)?;
+        let claims = verify_signed_token(secret, supplied, now_secs())?;
+        return Ok((
+            AuthContext {
+                principal: PrincipalId::new(claims.issuer, claims.host_id, claims.subject),
+                source: claims.source,
+                role: claims.role,
+            },
+            allowed_origin,
+        ));
     }
-    if state.local_mode {
+
+    // Local dev mode: accept either per-run loopback Bearer token OR signed token if secret set.
+    if constant_time_eq(supplied, &state.bearer_token) {
         return Ok((
             AuthContext {
                 principal: PrincipalId::new("local", "localhost", "local-dev"),
@@ -121,8 +214,19 @@ fn authenticate_reporter(
             allowed_origin,
         ));
     }
-    // Non-local Hub requires signed token verification (M3) — never trust unsigned headers.
-    Err(StatusCode::NOT_IMPLEMENTED)
+    if let Some(secret) = state.signing_secret.as_deref().filter(|s| s.len() >= 16) {
+        if let Ok(claims) = verify_signed_token(secret, supplied, now_secs()) {
+            return Ok((
+                AuthContext {
+                    principal: PrincipalId::new(claims.issuer, claims.host_id, claims.subject),
+                    source: claims.source,
+                    role: claims.role,
+                },
+                allowed_origin,
+            ));
+        }
+    }
+    Err(StatusCode::UNAUTHORIZED)
 }
 
 fn authenticate_runner(state: &HubState, headers: &HeaderMap) -> Result<(), StatusCode> {
@@ -411,6 +515,11 @@ enum RunnerEventPayload {
         lease_epoch: u64,
         summary: String,
     },
+    AttemptFailed {
+        worker_id: String,
+        lease_epoch: u64,
+        reason: String,
+    },
     Grade {
         #[serde(default)]
         lease_epoch: Option<u64>,
@@ -444,6 +553,13 @@ async fn post_case_event(
                 lease_epoch,
                 summary,
             } => store.resolve_local(&case_id, lease_epoch, None, &summary, now_secs()),
+            RunnerEventPayload::AttemptFailed {
+                worker_id,
+                lease_epoch,
+                reason,
+            } => store
+                .record_attempt_failed(&case_id, &worker_id, lease_epoch, &reason, now_secs())
+                .map(|_| ()),
             RunnerEventPayload::Grade { lease_epoch, grade } => {
                 store.record_grade(&case_id, grade, lease_epoch, now_secs())
             }

@@ -1676,6 +1676,24 @@
   width: 20px;
 }
 
+._pc_FeedbackComposer_p_12d3fdc3_0 {
+  background: var(--pg-markSoft, rgba(228, 132, 110, 0.12));
+  border: 1px solid var(--pg-markBorder, rgba(228, 132, 110, 0.4));
+  color: var(--pg-inkPrimary, #eceff4);
+  display: none;
+  font-family: var(--pg-fontSans, "Geist", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif);
+  font-size: var(--pg-textCaption, 14px);
+  font-weight: 500;
+  line-height: 1.4;
+  margin: 0;
+  padding: var(--pg-s3, 8px) var(--pg-s4, 12px);
+  border-radius: var(--pg-radiusSm, 8px);
+}
+
+._pc_FeedbackComposer_div_ab1fdb75_0.v-hasError ._pc_FeedbackComposer_p_12d3fdc3_0 {
+  display: block;
+}
+
 ._pc_FeedbackComposer_div_be870d19_0 {
   align-items: center;
   display: flex;

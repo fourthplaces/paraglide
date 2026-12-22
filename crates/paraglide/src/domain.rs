@@ -494,14 +494,19 @@ pub enum DomainError {
 }
 
 fn bp(v: f64) -> i64 {
-    (v * 10_000.0).round() as i64
+    let clamped = if v.is_finite() {
+        v.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    (clamped * 10_000.0).round() as i64
 }
 
 /// Computes a cross-language canonical SHA-256 hex digest over the full consent envelope:
 /// `(capture, target_repo, destination_visibility, privacy_mode)`.
 ///
-/// Uses integer basis points (`round(v * 10_000)`) for all normalized float coordinates and
-/// explicit deterministic field ordering so Rust, JS, Swift, and Kotlin produce byte-identical hashes.
+/// Uses clamped `[0, 1]` integer basis points (`round(clamp(v, 0, 1) * 10_000)`) and covers
+/// every serialized wire field so Rust, JS, Swift, and Kotlin produce byte-identical hashes.
 pub fn canonical_consent_sha256(
     capture: &Capture,
     target_repo: &str,
@@ -514,7 +519,9 @@ pub fn canonical_consent_sha256(
         .map(|t| {
             serde_json::json!([
                 t.pc_id.as_deref().unwrap_or(""),
+                t.inst_id.as_deref().unwrap_or(""),
                 t.src_hint.as_deref().unwrap_or(""),
+                t.layer_id.as_deref().unwrap_or(""),
                 t.selector.as_deref().unwrap_or(""),
                 t.label.as_deref().unwrap_or(""),
                 t.text_preview.as_deref().unwrap_or(""),
@@ -548,13 +555,15 @@ pub fn canonical_consent_sha256(
         .collect();
 
     let canonical = serde_json::json!([
-        1,
+        2,
         capture.note,
         target_repo,
         destination_visibility,
         privacy_mode,
         capture.context.app,
         capture.context.commit.as_deref().unwrap_or(""),
+        capture.context.version.as_deref().unwrap_or(""),
+        capture.context.env.as_deref().unwrap_or(""),
         capture.context.route.as_deref().unwrap_or(""),
         capture.context.recent_errors,
         capture.screenshots.annotated_blob_id.as_deref().unwrap_or(""),
@@ -634,7 +643,7 @@ pub fn validate_submission_draft(
         }
     }
 
-    // Ensure no target under a `SolidRedact` region still carries `text_preview`.
+    // Ensure no target under a `SolidRedact` region still carries `text_preview` or `label`.
     let redactions: Vec<&NormalizedRect> = draft
         .capture
         .marks
@@ -645,9 +654,11 @@ pub fn validate_submission_draft(
         })
         .collect();
     for target in &draft.capture.targets {
-        if target.text_preview.is_some() && redactions.iter().any(|r| target.rect.overlaps(r)) {
+        if (target.text_preview.is_some() || target.label.is_some())
+            && redactions.iter().any(|r| target.rect.overlaps(r))
+        {
             return Err(DomainError::StrictPrivacyViolation(
-                "target under a solid-fill redaction rect must strip text_preview".into(),
+                "target under a solid-fill redaction rect must strip text_preview and label".into(),
             ));
         }
     }
@@ -655,7 +666,7 @@ pub fn validate_submission_draft(
     Ok(expected_sha)
 }
 
-/// Strips `text_preview` from any target overlapping a `SolidRedact` region.
+/// Strips `text_preview` and `label` from any target overlapping a `SolidRedact` region.
 pub fn apply_solid_redactions_to_targets(capture: &mut Capture) {
     let redactions: Vec<NormalizedRect> = capture
         .marks
@@ -671,6 +682,7 @@ pub fn apply_solid_redactions_to_targets(capture: &mut Capture) {
     for target in &mut capture.targets {
         if redactions.iter().any(|r| target.rect.overlaps(r)) {
             target.text_preview = None;
+            target.label = None;
         }
     }
 }

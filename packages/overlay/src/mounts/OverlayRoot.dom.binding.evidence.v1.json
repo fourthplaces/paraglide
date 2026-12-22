@@ -12,29 +12,29 @@
     "inputs": [
       {
         "path": "mounts/overlay.pcm",
-        "sha256": "sha256:21fb51f55db1e7fd16857b02ca39cb815b4132cf94c54cc82512fb8c67e78c84"
+        "sha256": "sha256:c718a7d84c2f4d3efa89555fad7e33e24b0c1e5b7221ef044f5c816d3280e49c"
       },
       {
         "path": "manifests/runtime.ui.manifest.v1.json",
-        "sha256": "sha256:513964b9a72b1f9fa629d1da6215eccf8b5b46b8acb739aeeacf325899301865"
+        "sha256": "sha256:8f1c0a6d6dfb7c7ac791bed3939d4bcabea7a374b6655e85108c736140a9ee6d"
       },
       {
         "path": "manifests/paraglide.ui.manifest.v1.json",
-        "sha256": "sha256:424876a8cf180df4f5c124035b7c18cfddecef53d935fd423492358e3d6086e7"
+        "sha256": "sha256:e40917270e606c05e199c0fece993491ad0969a7017e8a1439268449b4665cee"
       },
       {
         "path": "manifests/surfaces.ui.manifest.v1.json",
-        "sha256": "sha256:5bb520a2d9987a6827e122a659341492054cb7d6211880e79020ce9bef15ab62"
+        "sha256": "sha256:18a4ae36a8ffe3cbfc36c2d99ef8d45779881d1089046942247d75f392d09593"
       },
       {
         "path": "manifests/overlay.machine.manifest.v1.json",
-        "sha256": "sha256:bb54a5921ed780da18c87020872a52390c5f1cf79db984555000690119365cad"
+        "sha256": "sha256:3645618aef3b5a3d997f4ff9b38c5c7732367fefc91d682638f278a37d61cc6b"
       }
     ],
     "outputs": [
       {
         "path": "packages/overlay/src/mounts/overlay.mount.dom.ts",
-        "sha256": "sha256:7fcf12afc1fa3842d75ee8822b34355efa46596489bf015942220971e7b9ec99"
+        "sha256": "sha256:d2cf5cb1e2e5d438317291f40fecf256cdc41cceb3533172216c7a75a683ed1b"
       }
     ]
   },
@@ -185,6 +185,22 @@
       "instance": "OverlayRoot.when[composer].ComposerScrim.mount[content].FeedbackComposer",
       "from": "overlay.ui.requireComment",
       "to": "FeedbackComposer.requireComment",
+      "kind": "prop",
+      "wildcard": false,
+      "privileged": false
+    },
+    {
+      "instance": "OverlayRoot.when[composer].ComposerScrim.mount[content].FeedbackComposer",
+      "from": "overlay.ui.hasError",
+      "to": "FeedbackComposer.hasError",
+      "kind": "prop",
+      "wildcard": false,
+      "privileged": false
+    },
+    {
+      "instance": "OverlayRoot.when[composer].ComposerScrim.mount[content].FeedbackComposer",
+      "from": "overlay.ui.errorMessage",
+      "to": "FeedbackComposer.errorMessage",
       "kind": "prop",
       "wildcard": false,
       "privileged": false

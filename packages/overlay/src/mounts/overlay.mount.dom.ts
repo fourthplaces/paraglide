@@ -303,6 +303,8 @@ void views;
     patch["submitLabel"] = _getPath(views, ["ui", "submitLabel"]);
     patch["strict"] = _getPath(views, ["ui", "hideSpots"]);
     patch["requireComment"] = _getPath(views, ["ui", "requireComment"]);
+    patch["hasError"] = _getPath(views, ["ui", "hasError"]);
+    patch["errorMessage"] = _getPath(views, ["ui", "errorMessage"]);
     patch["cancelledDisabled"] = !rt.canAccept("cancelClicked");
     patch["commentChangedDisabled"] = !rt.canAccept("commentEdited");
     patch["submittedDisabled"] = !rt.canAccept("submitClicked");

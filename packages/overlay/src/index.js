@@ -1,13 +1,13 @@
 // @fourthplaces/paraglide — Pure Paperclip (.pc) + Tinker Tank (.machine) + Air Rail (.pcm) Direct-DOM overlay.
 // Zero React, zero hand-written CSS, zero hand-written HTML, zero ad-hoc state soup.
 //
-// Simplified TapToReport UX (`pc/paraglide.pc`):
-//   1. Corner pill ("Feedback") rests in the bottom-right.
-//   2. Tap Feedback -> "Tap anything to leave feedback. ×" enters tap mode.
-//   3. One tap anywhere (or drag to doodle, Shift+drag to solid-redact) opens FeedbackComposer.
-//   4. Submit -> sends immediately and returns to tap mode ("Thank you! Tap another item to comment. ×").
-//   5. Cancel -> returns to tap mode ("Tap anything to leave feedback. ×").
-//   6. × (or Escape) -> exits feedback mode cleanly back to the resting corner pill.
+// One-shot feedback UX:
+//   1. Corner pill ("Feedback") rests in the bottom-right (`idle`).
+//   2. Tap Feedback -> "Tap anything to leave feedback. ×" enters tap mode (`tapping`).
+//   3. One tap anywhere (or drag to doodle, Shift+drag to solid-redact) opens `FeedbackComposer` (`composing`).
+//   4. Send -> exits feedback mode immediately (`confirming`), shows brief "Edit sent" / thank-you cue
+//      for 3s via Tinker Tank's scoped timer, then returns cleanly to the resting corner pill (`idle`).
+//   5. Cancel / × / Escape -> exits cleanly back to the resting corner pill (`idle`).
 
 import { createPcmDomRuntime } from '@dotwork/pc-dom';
 import { createMachineGroup, realClock } from '@fourthplaces/machine-runtime';
@@ -30,6 +30,7 @@ import {
   createRedactionBox,
 } from './pc/runtime.pc.dom.mjs';
 
+import { canonicalConsentSha256, clamp01, truncateCodePoints } from './consent.js';
 import { createOverlayContext, defineOverlayIo } from './machine/overlay.gen.ts';
 import { overlayPure } from './machine/overlay.pure.ts';
 import { mountOverlayRootDom } from './mounts/overlay.mount.dom.ts';
@@ -41,14 +42,6 @@ const COMPILED_SHADOW_CSS = [
   paraglideCss,
   runtimeCss,
 ].join('\n');
-
-function clamp01(v) {
-  return Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0));
-}
-
-function normBp(v) {
-  return Math.round(clamp01(v) * 10000);
-}
 
 function rectsOverlap(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -96,10 +89,10 @@ export function inspectElementAtPoint(clientX, clientY, ignoreHost) {
   const r = el.getBoundingClientRect();
   const vw = Math.max(window.innerWidth, 1);
   const vh = Math.max(window.innerHeight, 1);
-  const label = (el.getAttribute?.('aria-label') || el.textContent || el.tagName || '')
+  const rawLabel = (el.getAttribute?.('aria-label') || el.textContent || el.tagName || '')
     .trim()
-    .replace(/\s+/g, ' ')
-    .slice(0, 48);
+    .replace(/\s+/g, ' ');
+  const label = truncateCodePoints(rawLabel, 48);
 
   return {
     rect: r,
@@ -127,55 +120,6 @@ function strokeToSvgPath(points) {
   return d;
 }
 
-async function sha256Hex(text) {
-  const bytes = new TextEncoder().encode(text);
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
-  return Array.from(new Uint8Array(digest))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
-}
-
-// Byte-for-byte identical to `crates/paraglide/src/domain.rs::canonical_consent_sha256`.
-async function canonicalConsentSha256(capture, targetRepo, destinationVisibility, privacyMode) {
-  const targets = (capture.targets || []).map((t) => [
-    t.pc_id || '',
-    t.src_hint || '',
-    t.selector || '',
-    t.label || '',
-    t.text_preview || '',
-    t.breadcrumbs || [],
-    [normBp(t.rect.x), normBp(t.rect.y), normBp(t.rect.width), normBp(t.rect.height)],
-  ]);
-  const marks = (capture.marks || []).map((m) => {
-    if (m.kind === 'doodle') {
-      return ['doodle', (m.points || []).map((p) => [normBp(p[0]), normBp(p[1])])];
-    }
-    if (m.kind === 'arrow') {
-      return ['arrow', [normBp(m.from[0]), normBp(m.from[1])], [normBp(m.to[0]), normBp(m.to[1])]];
-    }
-    if (m.kind === 'pin') {
-      return ['pin', m.pin_number, normBp(m.x), normBp(m.y), m.text];
-    }
-    return ['solid_redact', [normBp(m.rect.x), normBp(m.rect.y), normBp(m.rect.width), normBp(m.rect.height)]];
-  });
-  const canonical = [
-    1,
-    capture.note,
-    targetRepo,
-    destinationVisibility,
-    privacyMode,
-    capture.context.app,
-    capture.context.commit || '',
-    capture.context.route || '',
-    capture.context.recent_errors || [],
-    capture.screenshots?.annotated_blob_id || '',
-    capture.screenshots?.clean_blob_id || '',
-    targets,
-    marks,
-  ];
-  return sha256Hex(JSON.stringify(canonical));
-}
-
 export class ParaglideChannelElement extends HTMLElement {
   static get observedAttributes() {
     return ['endpoint', 'project-id', 'privacy', 'theme', 'mode'];
@@ -184,6 +128,9 @@ export class ParaglideChannelElement extends HTMLElement {
   constructor() {
     super();
     this._shadow = this.attachShadow({ mode: 'open' });
+    this._sessionPrefix = globalThis.crypto?.randomUUID
+      ? globalThis.crypto.randomUUID().replace(/-/g, '').slice(0, 12)
+      : Math.random().toString(36).slice(2, 14);
     this._errorRing = [];
     this._redactions = [];
     this._pendingDoodle = null;
@@ -199,7 +146,7 @@ export class ParaglideChannelElement extends HTMLElement {
       if ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === '.' || e.code === 'Period')) {
         e.preventDefault();
         const ui = this._ctx?.views.ui();
-        if (ui?.isIdle) this._ctx.in.openClicked();
+        if (ui?.isIdle || ui?.isConfirming) this._ctx.in.openClicked();
         else this._ctx?.in.exitClicked();
         return;
       }
@@ -215,15 +162,21 @@ export class ParaglideChannelElement extends HTMLElement {
 
     this._onWindowError = (e) => {
       if (this.privacy === 'strict') return;
-      this._errorRing.push(String(e?.message || 'Unhandled error').slice(0, 200));
+      this._errorRing.push(truncateCodePoints(String(e?.message || 'Unhandled error'), 200));
       if (this._errorRing.length > 20) this._errorRing.shift();
     };
   }
 
   get endpoint() { return this.getAttribute('endpoint') || '/__paraglide'; }
   get projectId() { return this.getAttribute('project-id') || 'demo'; }
-  get privacy() { return this.getAttribute('privacy') === 'strict' ? 'strict' : 'standard'; }
-  get theme() { return this.getAttribute('theme') === 'light' ? 'light' : 'dark'; }
+  // Fail-closed privacy parsing: omitted or exact case-insensitive "standard" -> standard;
+  // any other explicit value (e.g. "Strict", "strict", "local_only") -> strict!
+  get privacy() {
+    const raw = this.getAttribute('privacy');
+    if (raw == null || raw.trim() === '') return 'standard';
+    return raw.trim().toLowerCase() === 'standard' ? 'standard' : 'strict';
+  }
+  get theme() { return (this.getAttribute('theme') || '').trim().toLowerCase() === 'light' ? 'light' : 'dark'; }
   get mode() { return this.getAttribute('mode') || 'dev'; }
 
   connectedCallback() {
@@ -244,6 +197,7 @@ export class ParaglideChannelElement extends HTMLElement {
     this._unmount = null;
     this._group = null;
     this._ctx = null;
+    this._shadow.replaceChildren();
   }
 
   attributeChangedCallback(name) {
@@ -262,6 +216,7 @@ export class ParaglideChannelElement extends HTMLElement {
   _mount() {
     if (this._ctx) return;
 
+    this._shadow.replaceChildren();
     const style = document.createElement('style');
     style.textContent = COMPILED_SHADOW_CSS;
     this._shadow.appendChild(style);
@@ -274,7 +229,9 @@ export class ParaglideChannelElement extends HTMLElement {
       effects: {
         async sendFeedback(input, ctx) {
           try {
-            const caseId = await self._sendSubmission(input.comment, input.spot, ctx.signal);
+            // P1-4: Stable idempotency key derived from `input.draftSeq` — reused across retries!
+            const submissionId = `sub_${self._sessionPrefix}_${input.draftSeq}`;
+            const caseId = await self._sendSubmission(submissionId, input.comment, input.spot, ctx.signal);
             self._pendingDoodle = null;
             self._pendingBreadcrumbs = [];
             self._pendingTapPoint = null;
@@ -297,7 +254,6 @@ export class ParaglideChannelElement extends HTMLElement {
       enforceProperties: true,
     });
 
-    // Pure Paperclip factories wired to the compiled Air Rail / `.pcm` Direct-DOM mount.
     const components = {
       CornerDock: () => createCornerDock(),
       CornerTrigger: () => createCornerTrigger(),
@@ -321,10 +277,16 @@ export class ParaglideChannelElement extends HTMLElement {
           }
           origUpdate(patch);
         };
+        // Keep typing inside the composer isolated from host app hotkeys.
         field.addEventListener('keydown', (ev) => {
           if ((ev.metaKey || ev.ctrlKey) && ev.key === 'Enter') {
             ev.preventDefault();
+            ev.stopPropagation();
             self._ctx?.in.submitClicked();
+            return;
+          }
+          if (ev.key !== 'Escape') {
+            ev.stopPropagation();
           }
         });
         queueMicrotask(() => field.focus());
@@ -335,7 +297,6 @@ export class ParaglideChannelElement extends HTMLElement {
     const rt = createPcmDomRuntime(this._ctx, components);
     this._unmount = mountOverlayRootDom(rootHandle, rt);
 
-    // Mount the browser pointer/hover/doodle/redaction shield into `OverlayRoot`'s `capture` slot while tapping.
     const syncCaptureSlot = () => {
       const ui = this._ctx?.views.ui();
       if (ui?.isTapping) {
@@ -343,6 +304,12 @@ export class ParaglideChannelElement extends HTMLElement {
       } else {
         this._teardownCapture();
         rootHandle.slots.capture.clear();
+        if (ui?.isIdle) {
+          this._redactions = [];
+          this._pendingDoodle = null;
+          this._pendingBreadcrumbs = [];
+          this._pendingTapPoint = null;
+        }
       }
     };
     this._unsubCapture = this._ctx.subscribeView('ui', syncCaptureSlot);
@@ -489,7 +456,7 @@ export class ParaglideChannelElement extends HTMLElement {
     }
   }
 
-  async _sendSubmission(commentText, spot, signal) {
+  async _sendSubmission(id, commentText, spot, signal) {
     const isStrict = this.privacy === 'strict';
     const vw = Math.max(window.innerWidth, 1);
     const vh = Math.max(window.innerHeight, 1);
@@ -545,7 +512,6 @@ export class ParaglideChannelElement extends HTMLElement {
       }
     }
 
-    const id = `sub_${crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '').slice(0, 16) : Date.now()}`;
     const capture = {
       note: commentText,
       targets,
@@ -554,7 +520,8 @@ export class ParaglideChannelElement extends HTMLElement {
       context: {
         app: this.projectId,
         env: this.mode,
-        route: isStrict ? null : `${window.location.pathname}${window.location.search}`,
+        // Strip query string by default so URL tokens/secrets never leak into captures.
+        route: isStrict ? null : window.location.pathname,
         recent_errors: isStrict ? [] : this._errorRing.slice(-10),
       },
     };

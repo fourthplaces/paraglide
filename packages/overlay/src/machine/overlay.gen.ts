@@ -28,8 +28,9 @@ export interface OverlayUi {
   readonly hideSpots: boolean;
   readonly requireComment: boolean;
   readonly canSubmit: boolean;
-  readonly submittedCount: number;
+  readonly hasError: boolean;
   readonly errorMessage: string;
+  readonly submittedCount: number;
 }
 
 export interface OverlayInApi {
@@ -56,12 +57,14 @@ export interface OverlayFlowTappingState {
 
 export interface OverlayFlowComposingState {
   state: 'composing';
+  draftSeq: number;
   spot: (SpotInfo | null);
   comment: string;
 }
 
 export interface OverlayFlowSubmittingState {
   state: 'submitting';
+  draftSeq: number;
   spot: (SpotInfo | null);
   comment: string;
 }
@@ -105,6 +108,7 @@ export type OverlayFlowState =
 export interface OverlayFlowData {
   strict: boolean;
   devMode: boolean;
+  draftSeq: number;
   submittedCount: number;
   lastError: string;
 }
@@ -155,6 +159,7 @@ export const OverlaySpec: RuntimeSpec = {
       dataDefaults: () => ({
         strict: false,
         devMode: true,
+        draftSeq: 0,
         submittedCount: 0,
         lastError: "",
       }),
@@ -198,8 +203,9 @@ export const OverlaySpec: RuntimeSpec = {
           path: 'composing',
           parent: null,
           initialChild: null,
-          ownFields: ["spot", "comment"],
+          ownFields: ["draftSeq", "spot", "comment"],
           defaults: () => ({
+            draftSeq: 0,
             spot: null,
             comment: "",
           }),
@@ -209,7 +215,7 @@ export const OverlaySpec: RuntimeSpec = {
           timers: [],
           transitions: [
             { events: ['privacyChanged'], targets: ['stay'], emitPubs: [], autoBind: { target: 'stay', args: [] }, set: [{ field: 'strict', target: 'data', kind: 'ev', source: 'strict' }] },
-            { events: ['commentEdited'], targets: ['stay'], emitPubs: [], autoBind: { target: 'stay', args: [] }, set: [{ field: 'comment', target: 'state', kind: 'ev', source: 'value' }] },
+            { events: ['commentEdited'], targets: ['composing'], emitPubs: [] },
             { events: ['cancelClicked'], targets: ['idle'], emitPubs: [], autoBind: { target: 'idle', args: [] }, set: [{ field: 'lastError', target: 'data', kind: 'lit', value: () => ("") }] },
             { events: ['exitClicked'], targets: ['idle'], emitPubs: [], autoBind: { target: 'idle', args: [] }, set: [{ field: 'lastError', target: 'data', kind: 'lit', value: () => ("") }] },
             { events: ['submitClicked'], targets: ['submitting'], emitPubs: [], guard: { view: 'ui', field: 'canSubmit' } },
@@ -219,8 +225,9 @@ export const OverlaySpec: RuntimeSpec = {
           path: 'submitting',
           parent: null,
           initialChild: null,
-          ownFields: ["spot", "comment"],
+          ownFields: ["draftSeq", "spot", "comment"],
           defaults: () => ({
+            draftSeq: 0,
             spot: null,
             comment: "",
           }),
@@ -250,7 +257,7 @@ export const OverlaySpec: RuntimeSpec = {
           ],
         },
       },
-      properties: ["exitClicked always returns to idle", "empty comment never enters submitting", "submitting ok exits feedback mode and increments submittedCount"],
+      properties: ["exitClicked always returns to idle", "empty comment never enters submitting", "submitting ok exits feedback mode and increments submittedCount", "active draft always carries positive draftSeq"],
     },
   ],
   effects: [
@@ -279,14 +286,14 @@ export const OverlaySpec: RuntimeSpec = {
     resources: {
     },
     data: {
-      'flow': { strict: { kind: 'bool' }, devMode: { kind: 'bool' }, submittedCount: { kind: 'number' }, lastError: { kind: 'string' } },
+      'flow': { strict: { kind: 'bool' }, devMode: { kind: 'bool' }, draftSeq: { kind: 'number' }, submittedCount: { kind: 'number' }, lastError: { kind: 'string' } },
     },
     states: {
       'flow': {
         'idle': {  },
         'tapping': {  },
-        'composing': { spot: { kind: 'optional', inner: { kind: 'struct', name: "SpotInfo", fields: { label: { kind: 'string' }, detail: { kind: 'string' }, pcId: { kind: 'string' }, srcHint: { kind: 'string' }, selector: { kind: 'string' }, x: { kind: 'number' }, y: { kind: 'number' }, width: { kind: 'number' }, height: { kind: 'number' } } } }, comment: { kind: 'string' } },
-        'submitting': { spot: { kind: 'optional', inner: { kind: 'struct', name: "SpotInfo", fields: { label: { kind: 'string' }, detail: { kind: 'string' }, pcId: { kind: 'string' }, srcHint: { kind: 'string' }, selector: { kind: 'string' }, x: { kind: 'number' }, y: { kind: 'number' }, width: { kind: 'number' }, height: { kind: 'number' } } } }, comment: { kind: 'string' } },
+        'composing': { draftSeq: { kind: 'number' }, spot: { kind: 'optional', inner: { kind: 'struct', name: "SpotInfo", fields: { label: { kind: 'string' }, detail: { kind: 'string' }, pcId: { kind: 'string' }, srcHint: { kind: 'string' }, selector: { kind: 'string' }, x: { kind: 'number' }, y: { kind: 'number' }, width: { kind: 'number' }, height: { kind: 'number' } } } }, comment: { kind: 'string' } },
+        'submitting': { draftSeq: { kind: 'number' }, spot: { kind: 'optional', inner: { kind: 'struct', name: "SpotInfo", fields: { label: { kind: 'string' }, detail: { kind: 'string' }, pcId: { kind: 'string' }, srcHint: { kind: 'string' }, selector: { kind: 'string' }, x: { kind: 'number' }, y: { kind: 'number' }, width: { kind: 'number' }, height: { kind: 'number' } } } }, comment: { kind: 'string' } },
         'confirming': {  },
       },
     },
@@ -297,33 +304,34 @@ export interface OverlayPureContract {
   readonly flow: {
     readonly 'idle': {
       readonly 'privacyChanged'?: (state: OverlayFlowIdleState, ev: { readonly type: 'privacyChanged'; readonly $id: string; readonly $at: number; readonly strict: boolean }, next: { readonly stay: () => OverlayStay }, data: OverlayFlowData) => OverlayStay;
-      readonly 'openClicked': (state: OverlayFlowIdleState, ev: { readonly type: 'openClicked'; readonly $id: string; readonly $at: number }, next: { readonly tapping: (fields?: Record<string, never>) => OverlayFlowGoTapping; readonly composing: (fields?: { readonly spot?: (SpotInfo | null); readonly comment?: string }) => OverlayFlowGoComposing }, data: OverlayFlowData) => OverlayFlowGoTapping | OverlayFlowGoComposing;
+      readonly 'openClicked': (state: OverlayFlowIdleState, ev: { readonly type: 'openClicked'; readonly $id: string; readonly $at: number }, next: { readonly tapping: (fields?: Record<string, never>) => OverlayFlowGoTapping; readonly composing: (fields?: { readonly draftSeq?: number; readonly spot?: (SpotInfo | null); readonly comment?: string }) => OverlayFlowGoComposing }, data: OverlayFlowData) => OverlayFlowGoTapping | OverlayFlowGoComposing;
     };
     readonly 'tapping'?: {
       readonly 'privacyChanged'?: (state: OverlayFlowTappingState, ev: { readonly type: 'privacyChanged'; readonly $id: string; readonly $at: number; readonly strict: boolean }, next: { readonly stay: () => OverlayStay }, data: OverlayFlowData) => OverlayStay;
       readonly 'exitClicked'?: (state: OverlayFlowTappingState, ev: { readonly type: 'exitClicked'; readonly $id: string; readonly $at: number }, next: { readonly idle: (fields?: Record<string, never>) => OverlayFlowGoIdle }, data: OverlayFlowData) => OverlayFlowGoIdle;
-      readonly 'spotTapped'?: (state: OverlayFlowTappingState, ev: { readonly type: 'spotTapped'; readonly $id: string; readonly $at: number; readonly spot: SpotInfo }, next: { readonly composing: (fields?: { readonly spot?: (SpotInfo | null); readonly comment?: string }) => OverlayFlowGoComposing }, data: OverlayFlowData) => OverlayFlowGoComposing;
+      readonly 'spotTapped'?: (state: OverlayFlowTappingState, ev: { readonly type: 'spotTapped'; readonly $id: string; readonly $at: number; readonly spot: SpotInfo }, next: { readonly composing: (fields?: { readonly draftSeq?: number; readonly spot?: (SpotInfo | null); readonly comment?: string }) => OverlayFlowGoComposing }, data: OverlayFlowData) => OverlayFlowGoComposing;
     };
     readonly 'composing': {
       readonly 'privacyChanged'?: (state: OverlayFlowComposingState, ev: { readonly type: 'privacyChanged'; readonly $id: string; readonly $at: number; readonly strict: boolean }, next: { readonly stay: () => OverlayStay }, data: OverlayFlowData) => OverlayStay;
-      readonly 'commentEdited'?: (state: OverlayFlowComposingState, ev: { readonly type: 'commentEdited'; readonly $id: string; readonly $at: number; readonly value: string }, next: { readonly stay: () => OverlayStay }, data: OverlayFlowData) => OverlayStay;
+      readonly 'commentEdited': (state: OverlayFlowComposingState, ev: { readonly type: 'commentEdited'; readonly $id: string; readonly $at: number; readonly value: string }, next: { readonly composing: (fields?: { readonly draftSeq?: number; readonly spot?: (SpotInfo | null); readonly comment?: string }) => OverlayFlowGoComposing }, data: OverlayFlowData) => OverlayFlowGoComposing;
       readonly 'cancelClicked'?: (state: OverlayFlowComposingState, ev: { readonly type: 'cancelClicked'; readonly $id: string; readonly $at: number }, next: { readonly idle: (fields?: Record<string, never>) => OverlayFlowGoIdle }, data: OverlayFlowData) => OverlayFlowGoIdle;
       readonly 'exitClicked'?: (state: OverlayFlowComposingState, ev: { readonly type: 'exitClicked'; readonly $id: string; readonly $at: number }, next: { readonly idle: (fields?: Record<string, never>) => OverlayFlowGoIdle }, data: OverlayFlowData) => OverlayFlowGoIdle;
-      readonly 'submitClicked': (state: OverlayFlowComposingState, ev: { readonly type: 'submitClicked'; readonly $id: string; readonly $at: number }, next: { readonly submitting: (fields?: { readonly spot?: (SpotInfo | null); readonly comment?: string }) => OverlayFlowGoSubmitting }, data: OverlayFlowData) => OverlayFlowGoSubmitting;
+      readonly 'submitClicked': (state: OverlayFlowComposingState, ev: { readonly type: 'submitClicked'; readonly $id: string; readonly $at: number }, next: { readonly submitting: (fields?: { readonly draftSeq?: number; readonly spot?: (SpotInfo | null); readonly comment?: string }) => OverlayFlowGoSubmitting }, data: OverlayFlowData) => OverlayFlowGoSubmitting;
     };
     readonly 'submitting': {
       readonly 'sendFeedback.ok'?: (state: OverlayFlowSubmittingState, ev: { readonly type: 'sendFeedback.ok'; readonly $id: string; readonly $at: number; readonly caseId: string }, next: { readonly confirming: (fields?: Record<string, never>) => OverlayFlowGoConfirming }, data: OverlayFlowData) => OverlayFlowGoConfirming;
-      readonly 'sendFeedback.fail': (state: OverlayFlowSubmittingState, ev: { readonly type: 'sendFeedback.fail'; readonly $id: string; readonly $at: number; readonly message: string }, next: { readonly composing: (fields?: { readonly spot?: (SpotInfo | null); readonly comment?: string }) => OverlayFlowGoComposing }, data: OverlayFlowData) => OverlayFlowGoComposing;
+      readonly 'sendFeedback.fail': (state: OverlayFlowSubmittingState, ev: { readonly type: 'sendFeedback.fail'; readonly $id: string; readonly $at: number; readonly message: string }, next: { readonly composing: (fields?: { readonly draftSeq?: number; readonly spot?: (SpotInfo | null); readonly comment?: string }) => OverlayFlowGoComposing }, data: OverlayFlowData) => OverlayFlowGoComposing;
     };
     readonly 'confirming': {
       readonly 'after:3s'?: (state: OverlayFlowConfirmingState, ev: { readonly type: 'after:3s'; readonly $id: string; readonly $at: number }, next: { readonly idle: (fields?: Record<string, never>) => OverlayFlowGoIdle }, data: OverlayFlowData) => OverlayFlowGoIdle;
       readonly 'privacyChanged'?: (state: OverlayFlowConfirmingState, ev: { readonly type: 'privacyChanged'; readonly $id: string; readonly $at: number; readonly strict: boolean }, next: { readonly stay: () => OverlayStay }, data: OverlayFlowData) => OverlayStay;
-      readonly 'openClicked': (state: OverlayFlowConfirmingState, ev: { readonly type: 'openClicked'; readonly $id: string; readonly $at: number }, next: { readonly tapping: (fields?: Record<string, never>) => OverlayFlowGoTapping; readonly composing: (fields?: { readonly spot?: (SpotInfo | null); readonly comment?: string }) => OverlayFlowGoComposing }, data: OverlayFlowData) => OverlayFlowGoTapping | OverlayFlowGoComposing;
+      readonly 'openClicked': (state: OverlayFlowConfirmingState, ev: { readonly type: 'openClicked'; readonly $id: string; readonly $at: number }, next: { readonly tapping: (fields?: Record<string, never>) => OverlayFlowGoTapping; readonly composing: (fields?: { readonly draftSeq?: number; readonly spot?: (SpotInfo | null); readonly comment?: string }) => OverlayFlowGoComposing }, data: OverlayFlowData) => OverlayFlowGoTapping | OverlayFlowGoComposing;
     };
     readonly properties: {
       readonly "exitClicked always returns to idle": (before: OverlaySnapshot, after: OverlaySnapshot, ev: OverlayEvent) => boolean;
       readonly "empty comment never enters submitting": (before: OverlaySnapshot, after: OverlaySnapshot, ev: OverlayEvent) => boolean;
       readonly "submitting ok exits feedback mode and increments submittedCount": (before: OverlaySnapshot, after: OverlaySnapshot, ev: OverlayEvent) => boolean;
+      readonly "active draft always carries positive draftSeq": (before: OverlaySnapshot, after: OverlaySnapshot, ev: OverlayEvent) => boolean;
     };
   };
   readonly views: {

@@ -1,4 +1,4 @@
-# Auto-generated from paraglide.rail (fnv1a64:4f27ec91f44f1aac) by Air Rail v0.2.0 (`rail build`)
+# Auto-generated from paraglide.rail (fnv1a64:8257aa21cbc6ce46) by Air Rail v0.2.0 (`rail build`)
 version = 1
 workflow = "paraglide"
 max_budget_micro_usd = 1000000

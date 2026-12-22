@@ -26,8 +26,9 @@ context overlay (layer: app, reaches: [host]) {
     hideSpots: bool,
     requireComment: bool,
     canSubmit: bool,
-    submittedCount: u64,
+    hasError: bool,
     errorMessage: string,
+    submittedCount: u64,
   }
 
   in openClicked
@@ -44,6 +45,7 @@ context overlay (layer: app, reaches: [host]) {
     data {
       strict: bool = false
       devMode: bool = true
+      draftSeq: u64 = 0
       submittedCount: u64 = 0
       lastError: string = ""
     }
@@ -60,15 +62,15 @@ context overlay (layer: app, reaches: [host]) {
         on spotTapped -> composing
       }
 
-      composing(spot: SpotInfo? = null, comment: string = "") {
+      composing(draftSeq: u64 = 0, spot: SpotInfo? = null, comment: string = "") {
         on privacyChanged -> stay set { strict: ev.strict }
-        on commentEdited -> stay set { comment: ev.value }
+        on commentEdited -> composing
         on cancelClicked -> idle set { lastError: "" }
         on exitClicked -> idle set { lastError: "" }
         on submitClicked when ui.canSubmit -> submitting
       }
 
-      submitting(spot: SpotInfo? = null, comment: string = "") {
+      submitting(draftSeq: u64 = 0, spot: SpotInfo? = null, comment: string = "") {
         on sendFeedback.ok -> confirming emit pub submissionSucceeded(caseId)
         on sendFeedback.fail -> composing
       }
@@ -83,6 +85,7 @@ context overlay (layer: app, reaches: [host]) {
     property "exitClicked always returns to idle"
     property "empty comment never enters submitting"
     property "submitting ok exits feedback mode and increments submittedCount"
+    property "active draft always carries positive draftSeq"
   }
 
   pub view ui: OverlayUi reads flow

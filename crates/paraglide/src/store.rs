@@ -719,6 +719,18 @@ impl ParaglideStore {
 
     /// Withdraws a `Submission` (leaving a tombstone even if unknown), scrubs its capture & entries,
     /// deletes its blobs, revokes its Honeycomb authority, and stops the case ONLY if 0 active submissions remain.
+    pub fn get_submission_case_id(&self, submission_id: &str) -> Result<Option<String>, StoreError> {
+        let cid: Option<String> = self
+            .conn
+            .query_row(
+                "SELECT case_id FROM paraglide_submissions WHERE submission_id = ?1",
+                params![submission_id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        Ok(cid)
+    }
+
     pub fn withdraw_submission(
         &mut self,
         auth: &AuthContext,
@@ -797,6 +809,34 @@ impl ParaglideStore {
                 Timestamp(now),
             )?;
             commit_hc(&tx, &unit)?;
+        }
+
+        // P1-1: Reconcile Paraglide's cached lease columns against Honeycomb's authoritative turn
+        // state whenever `RevokeAuthority` settles/cancels the active turn — even if other
+        // reporters remain active on the case!
+        let active_turn_id: Option<String> = tx
+            .query_row(
+                "SELECT active_turn_id FROM paraglide_cases WHERE case_id = ?1",
+                params![sub.case_id],
+                |r| r.get(0),
+            )
+            .optional()?
+            .flatten();
+        if let Some(tid) = active_turn_id {
+            let turn_still_live = load_in(&tx, &room_id)?.is_some_and(|room| {
+                room.turns.get(&TurnId::new(tid.as_str())).is_some_and(|t| {
+                    matches!(t.phase, TurnPhase::PendingDispatch | TurnPhase::Started)
+                })
+            });
+            if !turn_still_live {
+                tx.execute(
+                    "UPDATE paraglide_cases
+                     SET active_turn_id = NULL, active_lease_owner = NULL, lease_expires_at = NULL,
+                         updated_at = ?1
+                     WHERE case_id = ?2",
+                    params![now as i64, sub.case_id],
+                )?;
+            }
         }
 
         let active_str = serde_json::to_string(&SubmissionStatus::Active)?;
@@ -943,9 +983,6 @@ impl ParaglideStore {
             if case.github_pr.as_ref().is_some_and(|p| !p.merged) {
                 continue;
             }
-            if Self::has_any_unanswered_question_on_active_sub_in(&tx, &cid)? {
-                continue;
-            }
 
             let active_subs = Self::load_active_case_submissions_in(&tx, &cid)?;
             if active_subs.is_empty() {
@@ -953,10 +990,14 @@ impl ParaglideStore {
             }
 
             // Drive real `Command::Claim` in embedded Honeycomb!
+            // P1-1: Honeycomb's live open requests are the SOLE authority for waiting state.
             let room_id = room_id_for_case(&cid);
             let Some(room) = load_in(&tx, &room_id)? else {
                 continue;
             };
+            if room.requests.values().any(|r| r.is_open()) {
+                continue;
+            }
             let authorities: BTreeSet<AuthorityRef> = active_subs
                 .iter()
                 .map(|s| AuthorityRef::new(format!("submission:{}", s.submission_id)))
@@ -1064,6 +1105,7 @@ impl ParaglideStore {
         case_id: &str,
         lease_epoch: u64,
         expected_override_rev: Option<u64>,
+        now: u64,
     ) -> Result<(CanonicalCase, TurnId), StoreError> {
         let case = Self::load_case_in(tx, case_id)?
             .ok_or_else(|| DomainError::NotFound(case_id.to_string()))?;
@@ -1071,6 +1113,13 @@ impl ParaglideStore {
             return Err(DomainError::NoActiveLease(case_id.to_string()).into());
         }
         if case.lease_epoch != lease_epoch {
+            return Err(DomainError::StaleLeaseEpoch {
+                got: lease_epoch,
+                current: case.lease_epoch,
+            }
+            .into());
+        }
+        if case.lease_expires_at.is_some_and(|exp| exp <= now) {
             return Err(DomainError::StaleLeaseEpoch {
                 got: lease_epoch,
                 current: case.lease_epoch,
@@ -1103,7 +1152,7 @@ impl ParaglideStore {
         now: u64,
     ) -> Result<(), StoreError> {
         let tx = self.conn.transaction()?;
-        let (case, turn_id) = Self::verify_active_lease_in(&tx, case_id, lease_epoch, None)?;
+        let (case, turn_id) = Self::verify_active_lease_in(&tx, case_id, lease_epoch, None, now)?;
         if case.clarifications_used >= case.max_clarifications {
             return Err(DomainError::ClarificationCeilingReached(case.max_clarifications).into());
         }
@@ -1142,10 +1191,15 @@ impl ParaglideStore {
         };
 
         let room2 = load_in(&tx, &room_id)?.expect("room exists");
+        // P1-2: Store ONLY an opaque reference in Honeycomb (never raw private prose) so
+        // withdrawing a submission leaves zero lingering private text in Honeycomb.
+        let opaque_ask_ref = format!(
+            "<!-- paraglide:case={case_id} kind=clarify submission={target_submission_id} -->"
+        );
         let req_spec = RequestSpec::inline(
             "clarify",
             [reporter_participant(&target_sub.principal)],
-            OpaquePayload::new(question.to_string()),
+            OpaquePayload::new(opaque_ask_ref),
             Some(Timestamp(now + 7 * 86_400)),
         );
         let req_unit = apply(
@@ -1237,13 +1291,20 @@ impl ParaglideStore {
             let room_id = room_id_for_case(&sub.case_id);
             if let Some(room) = load_in(&tx, &room_id)? {
                 let req_id = RequestId::new(req_id_str);
-                if room.requests.contains_key(&req_id) {
+                // P1-8: Answer only if the Honeycomb request is still open so follow-up replies
+                // append cleanly to the thread without triggering AlreadyAnswered.
+                if room.requests.get(&req_id).is_some_and(|r| r.is_open()) {
                     let caller = Caller::authenticate(
                         reporter_participant(&auth.principal),
                         [AuthorityRef::new(format!("submission:{submission_id}"))],
                     );
                     let mut taints = BTreeSet::new();
                     taints.insert(TaintLabel::new(TAINT_UNTRUSTED_INBOUND));
+                    // P1-2: Store ONLY an opaque reference in Honeycomb (never raw private prose).
+                    let opaque_reply_ref = format!(
+                        "<!-- paraglide:case={} kind=reply submission={submission_id} -->",
+                        sub.case_id
+                    );
                     let unit = apply(
                         &room,
                         &policy,
@@ -1251,7 +1312,7 @@ impl ParaglideStore {
                             caller: &caller,
                             request_id: req_id,
                             verdict: Verdict::Resolved,
-                            payload: OpaquePayload::new(text.to_string()),
+                            payload: OpaquePayload::new(opaque_reply_ref),
                             taints,
                         },
                         Timestamp(now),
@@ -1313,8 +1374,13 @@ impl ParaglideStore {
         now: u64,
     ) -> Result<(), StoreError> {
         let tx = self.conn.transaction()?;
-        let (_case, turn_id) =
-            Self::verify_active_lease_in(&tx, case_id, lease_epoch, Some(expected_human_override_rev))?;
+        let (_case, turn_id) = Self::verify_active_lease_in(
+            &tx,
+            case_id,
+            lease_epoch,
+            Some(expected_human_override_rev),
+            now,
+        )?;
 
         Self::settle_honeycomb_turn_in(
             &tx,
@@ -1346,8 +1412,13 @@ impl ParaglideStore {
         now: u64,
     ) -> Result<(), StoreError> {
         let tx = self.conn.transaction()?;
-        let (_case, turn_id) =
-            Self::verify_active_lease_in(&tx, case_id, lease_epoch, expected_human_override_rev)?;
+        let (_case, turn_id) = Self::verify_active_lease_in(
+            &tx,
+            case_id,
+            lease_epoch,
+            expected_human_override_rev,
+            now,
+        )?;
 
         Self::settle_honeycomb_turn_in(&tx, case_id, turn_id, lease_epoch, summary.to_string(), now)?;
 
@@ -1408,23 +1479,171 @@ impl ParaglideStore {
         Ok(())
     }
 
+    /// Epoch-fenced attempt failure for crashed/timed-out workers (P1-3).
+    /// Returns `Ok(false)` without touching the case if the lease was already released
+    /// (e.g. via `paraglide_ask`, `paraglide_propose`, or withdrawal). Otherwise crashes the
+    /// Honeycomb turn cleanly so `max_attempts` retry can reclaim it, pausing only on exhaustion.
+    pub fn record_attempt_failed(
+        &mut self,
+        case_id: &str,
+        lease_owner: &str,
+        lease_epoch: u64,
+        reason: &str,
+        now: u64,
+    ) -> Result<bool, StoreError> {
+        let tx = self.conn.transaction()?;
+        let Some(case) = Self::load_case_in(&tx, case_id)? else {
+            return Ok(false);
+        };
+        if case.active_lease_owner.as_deref() != Some(lease_owner)
+            || case.lease_epoch != lease_epoch
+        {
+            return Ok(false);
+        }
+
+        let active_turn_id: Option<String> = tx
+            .query_row(
+                "SELECT active_turn_id FROM paraglide_cases WHERE case_id = ?1",
+                params![case_id],
+                |r| r.get(0),
+            )
+            .optional()?
+            .flatten();
+
+        if let Some(tid) = active_turn_id {
+            let policy = ParaglideHoneycombPolicy;
+            let host = HostAuthority::system();
+            let room_id = room_id_for_case(case_id);
+            if let Some(room) = load_in(&tx, &room_id)? {
+                let turn_id = TurnId::new(tid);
+                let nonce = LaunchNonce(lease_epoch);
+                if let Some(t) = room.turns.get(&turn_id) {
+                    if matches!(
+                        t.phase,
+                        TurnPhase::PendingDispatch | TurnPhase::Started | TurnPhase::Draining
+                    ) {
+                        let end_unit = apply(
+                            &room,
+                            &policy,
+                            Command::EndTurn {
+                                host: &host,
+                                turn_id: turn_id.clone(),
+                                launch_nonce: nonce,
+                                disposition: EndTurnDisposition::Crashed,
+                            },
+                            Timestamp(now),
+                        )?;
+                        commit_hc(&tx, &end_unit)?;
+                    }
+                    let room2 = load_in(&tx, &room_id)?.expect("room exists");
+                    if room2
+                        .turns
+                        .get(&turn_id)
+                        .is_some_and(|t2| t2.phase == TurnPhase::AwaitingExit)
+                    {
+                        let confirm_unit = apply(
+                            &room2,
+                            &policy,
+                            Command::ConfirmExit {
+                                host: &host,
+                                turn_id,
+                                launch_nonce: nonce,
+                            },
+                            Timestamp(now),
+                        )?;
+                        commit_hc(&tx, &confirm_unit)?;
+                    }
+                }
+            }
+        }
+
+        let paused_reason = if case.attempts_used >= case.max_attempts {
+            Some(format!("attempts exhausted ({reason})"))
+        } else {
+            None
+        };
+        tx.execute(
+            "UPDATE paraglide_cases
+             SET active_turn_id = NULL, active_lease_owner = NULL, lease_expires_at = NULL,
+                 paused_reason = COALESCE(paused_reason, ?1), updated_at = ?2
+             WHERE case_id = ?3",
+            params![paused_reason, now as i64, case_id],
+        )?;
+        Self::insert_entry_in(
+            &tx,
+            case_id,
+            None,
+            None,
+            EntryAudience::Internal,
+            CaseEntryKind::RunnerDiagnostic,
+            "paraglide-dispatcher",
+            reason,
+            now,
+        )?;
+        tx.commit()?;
+        Ok(true)
+    }
+
+    /// Resumes a paused case cleanly so workers may reclaim it.
+    pub fn resume_case(&mut self, case_id: &str, now: u64) -> Result<(), StoreError> {
+        let tx = self.conn.transaction()?;
+        let changed = tx.execute(
+            "UPDATE paraglide_cases
+             SET paused_reason = NULL, attempts_used = 0, updated_at = ?1
+             WHERE case_id = ?2",
+            params![now as i64, case_id],
+        )?;
+        if changed != 1 {
+            return Err(DomainError::NotFound(case_id.to_string()).into());
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
     pub fn record_grade(
         &mut self,
         case_id: &str,
         grade: GradePacket,
+        expected_lease_epoch: Option<u64>,
         now: u64,
     ) -> Result<(), StoreError> {
         if grade.sheet_md.trim().is_empty() {
             return Err(DomainError::InvalidGrade("sheet_md must not be empty".into()).into());
         }
         let tx = self.conn.transaction()?;
-        let changed = tx.execute(
+        let case = Self::load_case_in(&tx, case_id)?
+            .ok_or_else(|| DomainError::NotFound(case_id.to_string()))?;
+        if let Some(ep) = expected_lease_epoch {
+            if case.lease_epoch != ep {
+                return Err(DomainError::StaleLeaseEpoch {
+                    got: ep,
+                    current: case.lease_epoch,
+                }
+                .into());
+            }
+        }
+        if let Some(pr) = &case.github_pr {
+            if pr.head_sha != grade.head_sha {
+                return Err(DomainError::InvalidGrade(format!(
+                    "grade head_sha '{}' does not match PR head_sha '{}'",
+                    grade.head_sha, pr.head_sha
+                ))
+                .into());
+            }
+        }
+        if let Some(existing) = &case.grade {
+            if existing.recorded_at > grade.recorded_at {
+                return Err(DomainError::InvalidGrade(format!(
+                    "stale grade recorded_at {} older than current {}",
+                    grade.recorded_at, existing.recorded_at
+                ))
+                .into());
+            }
+        }
+        tx.execute(
             "UPDATE paraglide_cases SET grade_json = ?1, updated_at = ?2 WHERE case_id = ?3",
             params![serde_json::to_string(&grade)?, now as i64, case_id],
         )?;
-        if changed != 1 {
-            return Err(DomainError::NotFound(case_id.to_string()).into());
-        }
         tx.commit()?;
         Ok(())
     }
@@ -1567,8 +1786,11 @@ impl ParaglideStore {
         if changed != 1 {
             return Err(DomainError::NotFound(case_id.to_string()).into());
         }
+        // P1-9: Ack ONLY EntryAppended outbox rows for issue creation; preserve unrelated
+        // Honeycomb DispatchTurn / Stop / Action coordination records intact!
         tx.execute(
-            "UPDATE honeycomb_outbox SET acked = 1 WHERE room_id = ?1",
+            "UPDATE honeycomb_outbox SET acked = 1
+             WHERE room_id = ?1 AND kind_json LIKE '%EntryAppended%'",
             params![room_id_for_case(case_id).as_str()],
         )?;
         tx.commit()?;
@@ -1689,7 +1911,7 @@ impl ParaglideStore {
             let entries: Vec<CaseEntry> = entry_stmt
                 .query_map(params![sub.case_id], Self::map_entry_row)?
                 .collect::<Result<_, _>>()?;
-            let unanswered = Self::is_question_unanswered_for_sub(&entries, &sub.submission_id);
+            let unanswered = self.has_open_honeycomb_request_for_sub(&sub.case_id, &sub.submission_id)?;
             let avail = availability_for_case(&case);
             views.push(project_submission_for_reporter(
                 &sub,
@@ -1703,49 +1925,34 @@ impl ParaglideStore {
         Ok(views)
     }
 
-    fn is_question_unanswered_for_sub(entries: &[CaseEntry], submission_id: &str) -> bool {
-        let mut waiting = false;
-        for e in entries {
-            if e.submission_id.as_deref() != Some(submission_id) {
-                continue;
-            }
-            match e.kind {
-                CaseEntryKind::ClarifyingQuestion => waiting = true,
-                CaseEntryKind::ReporterReply => waiting = false,
-                _ => {}
-            }
-        }
-        waiting
-    }
-
-    fn has_any_unanswered_question_on_active_sub_in(
-        tx: &Transaction<'_>,
+    fn has_open_honeycomb_request_for_sub(
+        &self,
         case_id: &str,
+        submission_id: &str,
     ) -> Result<bool, StoreError> {
-        let active_subs = Self::load_active_case_submissions_in(tx, case_id)?;
-        let active_ids: BTreeSet<&str> = active_subs
-            .iter()
-            .map(|s| s.submission_id.as_str())
-            .collect();
-        let entries = Self::load_case_entries_in(tx, case_id)?;
-        let mut by_sub = std::collections::HashMap::<String, bool>::new();
-        for e in entries {
-            if let Some(sid) = e.submission_id {
-                if !active_ids.contains(sid.as_str()) {
-                    continue;
-                }
-                match e.kind {
-                    CaseEntryKind::ClarifyingQuestion => {
-                        by_sub.insert(sid, true);
-                    }
-                    CaseEntryKind::ReporterReply => {
-                        by_sub.insert(sid, false);
-                    }
-                    _ => {}
-                }
-            }
+        let req_ids: Vec<String> = {
+            let mut stmt = self.conn.prepare(
+                "SELECT honeycomb_request_id FROM paraglide_entries
+                 WHERE case_id = ?1 AND submission_id = ?2 AND honeycomb_request_id IS NOT NULL",
+            )?;
+            let rows = stmt
+                .query_map(params![case_id, submission_id], |r| r.get(0))?
+                .collect::<Result<Vec<_>, _>>()?;
+            rows
+        };
+        if req_ids.is_empty() {
+            return Ok(false);
         }
-        Ok(by_sub.values().any(|w| *w))
+        let tx = self.conn.unchecked_transaction()?;
+        let room_id = room_id_for_case(case_id);
+        let open = load_in(&tx, &room_id)?.is_some_and(|room| {
+            req_ids.iter().any(|id| {
+                room.requests
+                    .get(&RequestId::new(id.as_str()))
+                    .is_some_and(|r| r.is_open())
+            })
+        });
+        Ok(open)
     }
 
     #[allow(clippy::too_many_arguments)]

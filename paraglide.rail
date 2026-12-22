@@ -2,7 +2,7 @@ rail paraglide (version: v1, host: "paraglide/v1", mode: closed) {
   layers [service, app]
 
   cap {
-    store    sqlite (table: submissions, scope: owner(principal_id), cas: rev)
+    store    sqlite (table: paraglide_submissions, scope: owner(principal_key))
     blob     evidence (max_mb: 100)
     surface  overlay_channel (scoped: tab)
     limits   (max_step_ms: 50, max_payload_bytes: 65536, max_storage_mb: 50)

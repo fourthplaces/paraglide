@@ -263,12 +263,29 @@ async fn delete_submission(
         Ok(v) => v,
         Err(code) => return code.into_response(),
     };
-    let res = {
+    let (maybe_case_id, res) = {
         let mut store = state.store.lock().expect("store lock");
-        store.withdraw_submission(&auth, &submission_id, now_secs())
+        let cid = store
+            .get_submission_case_id(&submission_id)
+            .ok()
+            .flatten();
+        let r = store.withdraw_submission(&auth, &submission_id, now_secs());
+        (cid, r)
     };
     match res {
-        Ok(_) => apply_cors(StatusCode::NO_CONTENT.into_response(), origin),
+        Ok(withdrew) => {
+            // P1-2: Retire any local temp job file for this case immediately on withdrawal.
+            if withdrew {
+                if let Some(case_id) = maybe_case_id {
+                    let job_path = state
+                        .workdir
+                        .join(".paraglide")
+                        .join(format!("job-{case_id}.json"));
+                    let _ = std::fs::remove_file(job_path);
+                }
+            }
+            apply_cors(StatusCode::NO_CONTENT.into_response(), origin)
+        }
         Err(e) => apply_cors(map_store_error(e), origin),
     }
 }
@@ -337,7 +354,15 @@ async fn delete_blob(
         store.delete_blob(&auth, &blob_id)
     };
     match res {
-        Ok(_) => apply_cors(StatusCode::NO_CONTENT.into_response(), origin),
+        Ok(case_id) => {
+            // P1-2: Retire any local temp job file for this case immediately on withdrawal.
+            let job_path = state
+                .workdir
+                .join(".paraglide")
+                .join(format!("job-{case_id}.json"));
+            let _ = std::fs::remove_file(job_path);
+            apply_cors(StatusCode::NO_CONTENT.into_response(), origin)
+        }
         Err(e) => apply_cors(map_store_error(e), origin),
     }
 }
@@ -387,6 +412,8 @@ enum RunnerEventPayload {
         summary: String,
     },
     Grade {
+        #[serde(default)]
+        lease_epoch: Option<u64>,
         grade: GradePacket,
     },
 }
@@ -417,7 +444,9 @@ async fn post_case_event(
                 lease_epoch,
                 summary,
             } => store.resolve_local(&case_id, lease_epoch, None, &summary, now_secs()),
-            RunnerEventPayload::Grade { grade } => store.record_grade(&case_id, grade, now_secs()),
+            RunnerEventPayload::Grade { lease_epoch, grade } => {
+                store.record_grade(&case_id, grade, lease_epoch, now_secs())
+            }
         }
     };
     match res {
@@ -476,10 +505,11 @@ pub fn spawn_local_auto_dispatcher(state: HubState, agent_cmd: String) {
                     if let Err(e) = std::fs::create_dir_all(&job_dir) {
                         eprintln!("paraglide dev: failed to create .paraglide dir: {e}");
                         let mut store = state.store.lock().expect("store lock");
-                        let _ = store.record_human_override(
+                        let _ = store.record_attempt_failed(
                             &job.case.case_id,
+                            "local-auto-agent",
+                            job.lease_epoch,
                             &format!("failed to create .paraglide dir: {e}"),
-                            false,
                             now_secs(),
                         );
                         continue;
@@ -489,16 +519,25 @@ pub fn spawn_local_auto_dispatcher(state: HubState, agent_cmd: String) {
                         Ok(j) => j,
                         Err(e) => {
                             eprintln!("paraglide dev: failed to serialize job: {e}");
+                            let mut store = state.store.lock().expect("store lock");
+                            let _ = store.record_attempt_failed(
+                                &job.case.case_id,
+                                "local-auto-agent",
+                                job.lease_epoch,
+                                &format!("failed to serialize job: {e}"),
+                                now_secs(),
+                            );
                             continue;
                         }
                     };
                     if let Err(e) = std::fs::write(&job_path, json) {
                         eprintln!("paraglide dev: failed to write {}: {e}", job_path.display());
                         let mut store = state.store.lock().expect("store lock");
-                        let _ = store.record_human_override(
+                        let _ = store.record_attempt_failed(
                             &job.case.case_id,
+                            "local-auto-agent",
+                            job.lease_epoch,
                             &format!("failed to write job file: {e}"),
-                            false,
                             now_secs(),
                         );
                         continue;
@@ -508,21 +547,38 @@ pub fn spawn_local_auto_dispatcher(state: HubState, agent_cmd: String) {
                         "paraglide dev: dispatching {} (epoch {}) to local agent `{}`...",
                         job.case.case_id, job.lease_epoch, agent_cmd
                     );
-                    let status = Command::new("sh")
-                        .arg("-c")
+                    let mut cmd = Command::new("sh");
+                    cmd.arg("-c")
                         .arg(&agent_cmd)
                         .current_dir(&state.workdir)
                         .env("PARAGLIDE_JOB_FILE", &job_path)
                         .env("PARAGLIDE_CASE_ID", &job.case.case_id)
                         .env("PARAGLIDE_LEASE_EPOCH", job.lease_epoch.to_string())
-                        .status()
-                        .await;
+                        .env("PARAGLIDE_RUNNER_TOKEN", &state.runner_token)
+                        .kill_on_drop(true);
+
+                    // P1-3: Bounded child lifecycle (540s < 600s lease TTL); kills hung children cleanly.
+                    let outcome: Result<std::process::ExitStatus, String> = match cmd.spawn() {
+                        Ok(mut child) => {
+                            match tokio::time::timeout(Duration::from_secs(540), child.wait()).await
+                            {
+                                Ok(Ok(status)) => Ok(status),
+                                Ok(Err(e)) => Err(format!("local agent wait error: {e}")),
+                                Err(_) => {
+                                    let _ = child.kill().await;
+                                    Err("local agent timed out after 540s".to_string())
+                                }
+                            }
+                        }
+                        Err(e) => Err(format!("failed to spawn local agent: {e}")),
+                    };
+
+                    // P1-2: Always retire the temporary job file immediately once the run finishes.
+                    let _ = std::fs::remove_file(&job_path);
 
                     let mut store = state.store.lock().expect("store lock");
-                    match status {
+                    match outcome {
                         Ok(s) if s.success() => {
-                            // Only finalize if the agent didn't already call `paraglide_ask`
-                            // or `paraglide_propose` (which releases the active lease).
                             let still_holds_lease = store
                                 .get_case(&job.case.case_id)
                                 .ok()
@@ -544,23 +600,27 @@ pub fn spawn_local_auto_dispatcher(state: HubState, agent_cmd: String) {
                             }
                         }
                         Ok(s) => {
-                            if let Err(e) = store.record_human_override(
+                            // P1-3: Epoch-fenced attempt failure (never clobbers NeedsReporterReply
+                            // or impersonates a human override).
+                            if let Err(e) = store.record_attempt_failed(
                                 &job.case.case_id,
+                                "local-auto-agent",
+                                job.lease_epoch,
                                 &format!("local agent exited with status {s}"),
-                                false,
                                 now_secs(),
                             ) {
-                                eprintln!("paraglide dev: failed to record failure override: {e}");
+                                eprintln!("paraglide dev: failed to record attempt failure: {e}");
                             }
                         }
-                        Err(e) => {
-                            if let Err(err) = store.record_human_override(
+                        Err(msg) => {
+                            if let Err(err) = store.record_attempt_failed(
                                 &job.case.case_id,
-                                &format!("failed to spawn local agent: {e}"),
-                                false,
+                                "local-auto-agent",
+                                job.lease_epoch,
+                                &msg,
                                 now_secs(),
                             ) {
-                                eprintln!("paraglide dev: failed to record spawn error: {err}");
+                                eprintln!("paraglide dev: failed to record agent error: {err}");
                             }
                         }
                     }

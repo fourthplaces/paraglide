@@ -158,7 +158,9 @@ public style captionLine {
 public component FeedbackComposer {
   prop comment: string = "Compare opens a blank pane when I have just one source."
   prop submitLabel: string = "Send"
+  prop errorMessage: string = ""
   variant strict
+  variant hasError
   // Holds back submitting until the comment has text.
   variant requireComment
   variant blank trigger { ":has(textarea:placeholder-shown)" }
@@ -283,6 +285,24 @@ public component FeedbackComposer {
           }
         }
       }
+    }
+
+    p errorNote(role: "alert") {
+      style {
+        display: none
+        margin: 0
+        padding: { x: t.s4, y: t.s3 }
+        radius: t.radiusSm
+        background: t.markSoft
+        border: { width: 1px, style: solid, color: t.markBorder }
+        color: t.inkPrimary
+        font: { family: t.fontSans, size: t.textCaption, weight: 500 }
+        lineHeight: 1.4
+      }
+      style variant hasError {
+        display: block
+      }
+      text errorMessage
     }
 
     // The checkboxes let the containing scene react to Cancel and Send without script.

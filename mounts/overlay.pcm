@@ -20,6 +20,8 @@ mount OverlayRoot to overlay.flow {
       submitLabel <- ui.submitLabel
       strict <- ui.hideSpots
       requireComment <- ui.requireComment
+      hasError <- ui.hasError
+      errorMessage <- ui.errorMessage
       on commentChanged -> commentEdited
       on cancelled -> cancelClicked
       on submitted -> submitClicked

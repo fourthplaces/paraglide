@@ -1,0 +1,129 @@
+{
+  "schema": "paraglide.consent.vectors.v1",
+  "vectors": [
+    {
+      "name": "standard_full_wire_with_emoji",
+      "target_repo": "fourthplaces/omono",
+      "destination_visibility": "private",
+      "privacy_mode": "standard",
+      "capture": {
+        "note": "Compare opens blank pane 🚧 on Nicollet",
+        "targets": [
+          {
+            "pc_id": "ResearchPage.compareReady",
+            "inst_id": "inst_42",
+            "src_hint": "src/comparePanel.js:12",
+            "layer_id": "layer_btn",
+            "selector": "button[data-pc-id=\"ResearchPage.compareReady\"]",
+            "label": "Compare 🚧",
+            "text_preview": "Compare 🚧",
+            "breadcrumbs": [
+              "div",
+              "button"
+            ],
+            "rect": {
+              "x": 0.75,
+              "y": 0.125,
+              "width": 0.1,
+              "height": 0.05
+            }
+          }
+        ],
+        "marks": [
+          {
+            "kind": "doodle",
+            "points": [
+              [
+                0.1,
+                0.2
+              ],
+              [
+                0.3,
+                0.4
+              ]
+            ]
+          },
+          {
+            "kind": "pin",
+            "pin_number": 1,
+            "x": 0.8,
+            "y": 0.15,
+            "text": "Fix me"
+          },
+          {
+            "kind": "solid_redact",
+            "rect": {
+              "x": 0.05,
+              "y": 0.05,
+              "width": 0.2,
+              "height": 0.04
+            }
+          }
+        ],
+        "screenshots": {
+          "annotated_blob_id": "blob_ann_1",
+          "clean_blob_id": "blob_clean_1"
+        },
+        "context": {
+          "app": "omono-workbench",
+          "commit": "abc1234",
+          "version": "0.9.1",
+          "env": "staging",
+          "route": "/research/transit",
+          "recent_errors": [
+            "TypeError: pane is null"
+          ]
+        }
+      },
+      "expected_sha256": "fa92484be0ad3fa8144037884583d9478cd7d08a8509bcc20e46562a9e4c03b6"
+    },
+    {
+      "name": "strict_minimal_privacy",
+      "target_repo": "fourthplaces/mothership",
+      "destination_visibility": "public",
+      "privacy_mode": "strict",
+      "capture": {
+        "note": "Private note only",
+        "targets": [],
+        "marks": [],
+        "screenshots": {},
+        "context": {
+          "app": "mothership-desktop",
+          "env": "prod",
+          "recent_errors": []
+        }
+      },
+      "expected_sha256": "01185c5c79ac15ff2208f7854f902e33cac5169f9cb64e5f862c33cbdddbe4d8"
+    },
+    {
+      "name": "clamped_out_of_range_coords",
+      "target_repo": "local/dev",
+      "destination_visibility": "private",
+      "privacy_mode": "standard",
+      "capture": {
+        "note": "Edge coords",
+        "targets": [
+          {
+            "selector": "header",
+            "breadcrumbs": [],
+            "rect": {
+              "x": -0.25,
+              "y": 1.4,
+              "width": 2,
+              "height": -0.1
+            }
+          }
+        ],
+        "marks": [],
+        "screenshots": {},
+        "context": {
+          "app": "demo",
+          "env": "dev",
+          "route": "/",
+          "recent_errors": []
+        }
+      },
+      "expected_sha256": "adc502f9a0cb5a14109afa0d2b3311984f68add3e20865b31a0e10178d960019"
+    }
+  ]
+}

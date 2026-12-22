@@ -10,10 +10,10 @@ use std::sync::{Arc, Mutex};
 
 use paraglide::domain::{
     apply_solid_redactions_to_targets, canonical_consent_sha256, sanitize_for_github_markdown,
-    BuildAvailability, Capture, CaptureContext, ConsentReceipt, DestinationVisibility,
-    DomainError, GitHubIssueRef, GitHubIssueState, GitHubPrRef, GradePacket, Mark, NormalizedRect,
-    PrincipalId, PrivacyMode, ReporterMilestone, ReporterRole, ReporterSource, ScreenshotRefs,
-    SubmissionDraft, TargetHit,
+    validate_submission_draft, BuildAvailability, Capture, CaptureContext, ConsentReceipt,
+    DestinationVisibility, DomainError, GitHubIssueRef, GitHubIssueState, GitHubPrRef,
+    GradePacket, Mark, NormalizedRect, PrincipalId, PrivacyMode, ReporterMilestone, ReporterRole,
+    ReporterSource, ScreenshotRefs, SubmissionDraft, TargetHit,
 };
 use paraglide::hub::{router, HubState};
 use paraglide::mcp::{call_tool, McpScope};
@@ -464,6 +464,7 @@ fn scenario_05_stale_fractal_grade_invalidated_on_new_head_sha() {
                 sheet_md: "HOLDS".into(),
                 recorded_at: 103,
             },
+            None,
             103,
         )
         .unwrap();
@@ -648,4 +649,355 @@ async fn security_http_auth_csrf_and_mcp_scoping() {
     let pinned_scope = McpScope { pinned_case_id: Some("case-1".into()), pinned_lease_epoch: Some(1) };
     assert!(call_tool(&db_path, &pinned_scope, "paraglide_list", &json!({})).await.is_err());
     assert!(call_tool(&db_path, &pinned_scope, "paraglide_get", &json!({ "case_id": "case-2" })).await.is_err());
+}
+
+// ============================================================================
+// M1.1 Fractal P1 Regression Suite (P1-1, P1-2, P1-3, P1-5, P1-8, P1-9, P1-10)
+// ============================================================================
+
+#[test]
+fn p1_1_mid_run_withdrawal_reconciles_lease_and_honeycomb_requests() {
+    let mut store = ParaglideStore::open_in_memory().unwrap();
+    let auth_a = human_auth("app.dev.omono.io", "alice", ReporterRole::BetaTester);
+    let auth_b = human_auth("app.dev.omono.io", "bob", ReporterRole::BetaTester);
+
+    let sub_a = store
+        .upsert_submission(
+            &auth_a,
+            make_draft("sub-a", "fourthplaces/omono", DestinationVisibility::Private, "Compare broken", Some("fp-shared"), None),
+            100,
+        )
+        .unwrap();
+    let sub_b = store
+        .upsert_submission(
+            &auth_b,
+            make_draft("sub-b", "fourthplaces/omono", DestinationVisibility::Private, "Compare broken too", Some("fp-shared"), None),
+            101,
+        )
+        .unwrap();
+    assert_eq!(sub_a.case_id, sub_b.case_id);
+
+    // Worker claims case carrying BOTH Alice and Bob's submission authorities.
+    let job1 = store.claim_next_case("studio-1", &[], 600, 102).unwrap().unwrap();
+    assert_eq!(job1.case.case_id, sub_a.case_id);
+
+    // Alice withdraws MID-RUN while Bob remains active!
+    assert!(store.withdraw_submission(&auth_a, "sub-a", 103).unwrap());
+    let after_w = store.get_case(&sub_a.case_id).unwrap().unwrap();
+    // P1-1: Lease columns MUST be cleared immediately when Honeycomb cancels the turn.
+    assert!(after_w.active_lease_owner.is_none());
+
+    // Worker can IMMEDIATELY re-claim the case for Bob (no 600s stall!).
+    let job2 = store.claim_next_case("studio-2", &[], 600, 104).unwrap().unwrap();
+    assert_eq!(job2.case.case_id, sub_a.case_id);
+    assert_eq!(job2.submissions.len(), 1);
+    assert_eq!(job2.submissions[0].submission_id, "sub-b");
+
+    // Now test withdrawal while a clarifying question is open (Honeycomb withdraws dependent request):
+    let auth_c = human_auth("app.dev.omono.io", "carol", ReporterRole::BetaTester);
+    let sub_c = store
+        .upsert_submission(
+            &auth_c,
+            make_draft("sub-c", "fourthplaces/omono", DestinationVisibility::Private, "Third report", Some("fp-shared"), None),
+            105,
+        )
+        .unwrap();
+    assert_eq!(sub_c.case_id, sub_a.case_id);
+    store
+        .record_ask(&job2.case.case_id, job2.lease_epoch, "sub-b", "Which route?", 106)
+        .unwrap();
+    // While Bob's question is open in Honeycomb, case is NOT claimable.
+    assert!(store.claim_next_case("studio-3", &[], 600, 107).unwrap().is_none());
+    // Bob withdraws while his question is open -> Honeycomb withdraws the request -> case becomes claimable for Carol!
+    assert!(store.withdraw_submission(&auth_b, "sub-b", 108).unwrap());
+    let job3 = store.claim_next_case("studio-3", &[], 600, 109).unwrap().unwrap();
+    assert_eq!(job3.submissions.len(), 1);
+    assert_eq!(job3.submissions[0].submission_id, "sub-c");
+}
+
+#[test]
+fn p1_2_and_p1_8_opaque_honeycomb_qa_and_second_reporter_reply() {
+    let dir = tempfile::tempdir().unwrap();
+    let db_path = dir.path().join("qa.db");
+    let mut store = ParaglideStore::open(&db_path).unwrap();
+    let auth = human_auth("app.dev.omono.io", "alice", ReporterRole::BetaTester);
+
+    let sub = store
+        .upsert_submission(
+            &auth,
+            make_draft("sub-qa", "fourthplaces/omono", DestinationVisibility::Private, "Initial secret note", Some("fp-qa"), None),
+            100,
+        )
+        .unwrap();
+    let job = store.claim_next_case("studio-1", &[], 600, 101).unwrap().unwrap();
+    store
+        .record_ask(&job.case.case_id, job.lease_epoch, &sub.submission_id, "SECRET_QUESTION_PROSE", 102)
+        .unwrap();
+    // First reply resolves Honeycomb request.
+    store
+        .reply_to_submission(&auth, &sub.submission_id, "SECRET_REPLY_ONE", 103)
+        .unwrap();
+    // P1-8: Second follow-up reply MUST append cleanly without AlreadyAnswered!
+    store
+        .reply_to_submission(&auth, &sub.submission_id, "SECRET_REPLY_TWO", 104)
+        .unwrap();
+
+    // P1-2: Zero raw private prose may exist anywhere in `honeycomb_rooms.state_json`!
+    let raw_conn = rusqlite::Connection::open(&db_path).unwrap();
+    let state_json: String = raw_conn
+        .query_row("SELECT state_json FROM honeycomb_rooms LIMIT 1", [], |r| r.get(0))
+        .unwrap();
+    assert!(!state_json.contains("SECRET_QUESTION_PROSE"));
+    assert!(!state_json.contains("SECRET_REPLY_ONE"));
+    assert!(!state_json.contains("SECRET_REPLY_TWO"));
+    assert!(!state_json.contains("Initial secret note"));
+}
+
+#[test]
+fn p1_3_record_attempt_failed_fenced_and_retries_under_max_attempts() {
+    let mut store = ParaglideStore::open_in_memory().unwrap();
+    let auth = human_auth("app.dev.omono.io", "alice", ReporterRole::BetaTester);
+
+    let sub = store
+        .upsert_submission(
+            &auth,
+            make_draft("sub-retry", "fourthplaces/omono", DestinationVisibility::Private, "Flaky run", Some("fp-retry"), None),
+            100,
+        )
+        .unwrap();
+
+    // 1. Agent calls `record_ask` (releasing lease) and then exits non-zero -> must be a NO-OP!
+    let j1 = store.claim_next_case("local-auto-agent", &[], 600, 101).unwrap().unwrap();
+    store
+        .record_ask(&j1.case.case_id, j1.lease_epoch, &sub.submission_id, "Which tab?", 102)
+        .unwrap();
+    let changed = store
+        .record_attempt_failed(&j1.case.case_id, "local-auto-agent", j1.lease_epoch, "exit 1", 103)
+        .unwrap();
+    assert!(!changed, "failed exit after ask must NOT clobber NeedsReporterReply");
+    let c = store.get_case(&sub.case_id).unwrap().unwrap();
+    assert!(c.paused_reason.is_none());
+
+    // Reporter replies -> case re-claimed -> crashes twice -> retries cleanly, pauses only at max_attempts (3).
+    store.reply_to_submission(&auth, &sub.submission_id, "Tab 2", 104).unwrap();
+    let j2 = store.claim_next_case("local-auto-agent", &[], 600, 105).unwrap().unwrap();
+    assert!(store
+        .record_attempt_failed(&j2.case.case_id, "local-auto-agent", j2.lease_epoch, "crash 2", 106)
+        .unwrap());
+    assert!(store.get_case(&sub.case_id).unwrap().unwrap().paused_reason.is_none());
+
+    let j3 = store.claim_next_case("local-auto-agent", &[], 600, 107).unwrap().unwrap();
+    assert_eq!(j3.case.attempts_used, 3);
+    assert!(store
+        .record_attempt_failed(&j3.case.case_id, "local-auto-agent", j3.lease_epoch, "crash 3", 108)
+        .unwrap());
+    assert!(store.get_case(&sub.case_id).unwrap().unwrap().paused_reason.is_some());
+
+    // Resume unpauses cleanly so a worker can claim again.
+    store.resume_case(&sub.case_id, 109).unwrap();
+    let j4 = store.claim_next_case("local-auto-agent", &[], 600, 110).unwrap();
+    assert!(j4.is_some());
+}
+
+#[test]
+fn p1_5_shared_consent_vectors_and_label_redaction() {
+    #[derive(serde::Deserialize)]
+    struct VectorFile {
+        vectors: Vec<ConsentVector>,
+    }
+    #[derive(serde::Deserialize)]
+    struct ConsentVector {
+        name: String,
+        target_repo: String,
+        destination_visibility: DestinationVisibility,
+        privacy_mode: PrivacyMode,
+        capture: Capture,
+        expected_sha256: String,
+    }
+
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../contracts/consent-vectors.v1.json");
+    let raw = std::fs::read_to_string(&path).expect("shared consent vectors fixture must exist");
+    let file: VectorFile = serde_json::from_str(&raw).unwrap();
+    assert!(file.vectors.len() >= 3);
+
+    for v in file.vectors {
+        let got = canonical_consent_sha256(
+            &v.capture,
+            &v.target_repo,
+            v.destination_visibility,
+            v.privacy_mode,
+        )
+        .unwrap();
+        assert_eq!(got, v.expected_sha256, "Rust/JS digest mismatch on {}", v.name);
+    }
+
+    // Also prove server rejects redacted `label` even when `text_preview` is None!
+    let mut cap = Capture {
+        note: "Redacted label test".into(),
+        targets: vec![TargetHit {
+            pc_id: Some("Title".into()),
+            inst_id: None,
+            src_hint: None,
+            layer_id: None,
+            selector: Some("h1".into()),
+            label: Some("Secret Client Name".into()),
+            text_preview: None,
+            breadcrumbs: vec![],
+            rect: NormalizedRect { x: 0.1, y: 0.1, width: 0.2, height: 0.05 },
+        }],
+        marks: vec![Mark::SolidRedact {
+            rect: NormalizedRect { x: 0.08, y: 0.08, width: 0.25, height: 0.1 },
+        }],
+        screenshots: ScreenshotRefs::default(),
+        context: CaptureContext { app: "omono".into(), ..Default::default() },
+    };
+    let sha = canonical_consent_sha256(&cap, "fourthplaces/omono", DestinationVisibility::Private, PrivacyMode::Standard).unwrap();
+    let bad = SubmissionDraft {
+        submission_id: "sub-red-label".into(),
+        session_id: None,
+        follows_case_id: None,
+        fingerprint: None,
+        privacy_mode: PrivacyMode::Standard,
+        capture: cap.clone(),
+        consent: ConsentReceipt {
+            payload_sha256: sha,
+            target_repo: "fourthplaces/omono".into(),
+            destination_visibility: DestinationVisibility::Private,
+        },
+    };
+    assert!(matches!(
+        validate_submission_draft(&bad, ReporterSource::Human),
+        Err(DomainError::StrictPrivacyViolation(_))
+    ));
+    apply_solid_redactions_to_targets(&mut cap);
+    assert!(cap.targets[0].label.is_none());
+}
+
+#[test]
+fn p1_9_reconcile_github_issue_preserves_unrelated_honeycomb_outbox() {
+    let dir = tempfile::tempdir().unwrap();
+    let db_path = dir.path().join("outbox.db");
+    let mut store = ParaglideStore::open(&db_path).unwrap();
+    let auth = human_auth("app.dev.omono.io", "alice", ReporterRole::BetaTester);
+
+    let sub = store
+        .upsert_submission(
+            &auth,
+            make_draft("sub-ob", "fourthplaces/omono", DestinationVisibility::Private, "Outbox isolation", Some("fp-ob"), None),
+            100,
+        )
+        .unwrap();
+    // Claim creates a DispatchTurn outbox row alongside the EntryAppended intake row.
+    let _job = store.claim_next_case("studio-1", &[], 600, 101).unwrap().unwrap();
+
+    store
+        .reconcile_github_issue(
+            &sub.case_id,
+            GitHubIssueRef {
+                repo: "fourthplaces/omono".into(),
+                number: 77,
+                url: "https://github.com/fourthplaces/omono/issues/77".into(),
+                state: GitHubIssueState::Open,
+            },
+            102,
+        )
+        .unwrap();
+
+    // EntryAppended is acked, but unrelated DispatchTurn outbox record MUST remain unacked!
+    let raw_conn = rusqlite::Connection::open(&db_path).unwrap();
+    let unacked_dispatch: i64 = raw_conn
+        .query_row(
+            "SELECT COUNT(*) FROM honeycomb_outbox WHERE acked = 0 AND kind_json LIKE '%DispatchTurn%'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert!(unacked_dispatch >= 1, "DispatchTurn outbox record was wiped by issue reconciliation");
+}
+
+#[test]
+fn p1_10_expired_lease_completion_rejected_and_grade_fenced() {
+    let mut store = ParaglideStore::open_in_memory().unwrap();
+    let auth = human_auth("app.dev.omono.io", "alice", ReporterRole::BetaTester);
+
+    let sub = store
+        .upsert_submission(
+            &auth,
+            make_draft("sub-exp", "fourthplaces/omono", DestinationVisibility::Private, "Expiry fence", Some("fp-exp"), None),
+            100,
+        )
+        .unwrap();
+    let job = store.claim_next_case("studio-1", &[], 60, 100).unwrap().unwrap();
+
+    // Completion at t=160 (lease_expires_at == 160, before any reap!) MUST be rejected.
+    let err = store
+        .resolve_local(&sub.case_id, job.lease_epoch, None, "too late", 160)
+        .unwrap_err();
+    assert!(matches!(err, StoreError::Domain(DomainError::StaleLeaseEpoch { .. })));
+
+    // Valid completion inside TTL succeeds (propose PR at t=120).
+    let pr = GitHubPrRef {
+        repo: "fourthplaces/omono".into(),
+        number: 500,
+        url: "https://github.com/fourthplaces/omono/pull/500".into(),
+        branch: job.case.branch_name(),
+        head_sha: "sha-new".into(),
+        merged: false,
+        merge_commit_sha: None,
+    };
+    store
+        .record_proposed_pr(&sub.case_id, job.lease_epoch, job.human_override_rev, pr, 120)
+        .unwrap();
+
+    // Stale head_sha grade rejected.
+    assert!(store
+        .record_grade(
+            &sub.case_id,
+            GradePacket {
+                head_sha: "sha-old".into(),
+                checks_passed: true,
+                conservative_score_over_11: 9.0,
+                blockers: 0,
+                sheet_md: "old".into(),
+                recorded_at: 121,
+            },
+            None,
+            121,
+        )
+        .is_err());
+
+    // Current head_sha grade succeeds.
+    store
+        .record_grade(
+            &sub.case_id,
+            GradePacket {
+                head_sha: "sha-new".into(),
+                checks_passed: true,
+                conservative_score_over_11: 9.5,
+                blockers: 0,
+                sheet_md: "fresh".into(),
+                recorded_at: 125,
+            },
+            Some(job.lease_epoch),
+            125,
+        )
+        .unwrap();
+
+    // Delayed older grade (recorded_at 122 < 125) rejected so it cannot displace newer grade.
+    assert!(store
+        .record_grade(
+            &sub.case_id,
+            GradePacket {
+                head_sha: "sha-new".into(),
+                checks_passed: false,
+                conservative_score_over_11: 4.0,
+                blockers: 2,
+                sheet_md: "delayed".into(),
+                recorded_at: 122,
+            },
+            Some(job.lease_epoch),
+            126,
+        )
+        .is_err());
 }

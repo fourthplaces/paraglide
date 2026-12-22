@@ -35,9 +35,12 @@ enum Commands {
         bind: SocketAddr,
         #[arg(long, default_value = ".paraglide/paraglide.db")]
         db: PathBuf,
-        /// Per-run bearer token (auto-generated random UUIDv4 if omitted).
+        /// Per-run reporter bearer token (auto-generated random UUIDv4 if omitted).
         #[arg(long, env = "PARAGLIDE_DEV_TOKEN")]
         token: Option<String>,
+        /// Separate per-run runner bearer token (auto-generated random UUIDv4 if omitted).
+        #[arg(long, env = "PARAGLIDE_RUNNER_TOKEN")]
+        runner_token: Option<String>,
         /// Allowed local browser origins (e.g. `http://localhost:5173`).
         #[arg(long = "allow-origin")]
         allow_origins: Vec<String>,
@@ -90,6 +93,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             bind,
             db,
             token,
+            runner_token,
             allow_origins,
             agent,
         } => {
@@ -97,13 +101,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 return Err(format!("paraglide dev refuses non-loopback bind address {bind}").into());
             }
             let bearer_token = token.unwrap_or_else(|| format!("pgdev_{}", Uuid::new_v4().simple()));
+            let runner_token =
+                runner_token.unwrap_or_else(|| format!("pgrun_{}", Uuid::new_v4().simple()));
             let store = ParaglideStore::open(&db)?;
             let workdir = std::env::current_dir()?;
             let state = HubState {
                 store: Arc::new(Mutex::new(store)),
                 wake: Arc::new(Notify::new()),
-                bearer_token: bearer_token.clone(),
-                runner_token: bearer_token,
+                bearer_token,
+                runner_token,
                 allowed_origins: allow_origins,
                 local_mode: true,
                 workdir,

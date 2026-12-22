@@ -1,10 +1,9 @@
 {
   "schema_version": 1,
   "tables": {
-    "submissions": {
-      "table": "submissions",
-      "owner_column": "principal_id",
-      "cas_column": "rev",
+    "paraglide_submissions": {
+      "table": "paraglide_submissions",
+      "owner_column": "principal_key",
       "allow_delete": false
     }
   }

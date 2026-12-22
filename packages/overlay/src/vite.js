@@ -1,8 +1,8 @@
 // 1-line transparent Vite dev plugin (`paraglideVite({ agent })`).
-// Auto-spawns `paraglide dev` on a loopback port with a CSPRNG per-run Bearer token,
-// proxies same-origin `/__paraglide/*` cleanly (zero wildcard CORS, zero manual terminal),
-// resolves `@dotwork/pc-dom` and `@fourthplaces/machine-runtime` for compiled Paperclip + Tinker Tank UI,
-// and stops cleanly on exit.
+// Auto-spawns `paraglide dev` on a loopback port with separate CSPRNG per-run reporter & runner
+// Bearer tokens, proxies same-origin `/__paraglide/*` cleanly (zero wildcard CORS, zero unread
+// stdout pipe deadlock, non-crashing ENOENT handling), resolves `@dotwork/pc-dom` and
+// `@fourthplaces/machine-runtime`, and stops cleanly on exit.
 
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
@@ -38,7 +38,8 @@ function isLoopbackHostHeader(host) {
 export function paraglideVite(options = {}) {
   let child = null;
   let daemonUrl = null;
-  const token = options.token || `pgdev_${crypto.randomBytes(24).toString('hex')}`;
+  const reporterToken = options.token || `pgdev_${crypto.randomBytes(24).toString('hex')}`;
+  const runnerToken = options.runnerToken || `pgrun_${crypto.randomBytes(24).toString('hex')}`;
 
   return {
     name: 'paraglide-transparent-dev',
@@ -71,15 +72,30 @@ export function paraglideVite(options = {}) {
       ].filter(Boolean);
       const bin = binCandidates.find((p) => p === 'paraglide' || fs.existsSync(p)) || 'paraglide';
 
-      const args = ['dev', '--bind', `127.0.0.1:${port}`, '--db', dbPath, '--token', token];
+      const args = [
+        'dev',
+        '--bind', `127.0.0.1:${port}`,
+        '--db', dbPath,
+        '--token', reporterToken,
+        '--runner-token', runnerToken,
+      ];
       if (options.agent) {
         args.push('--agent', options.agent);
       }
 
       daemonUrl = `http://127.0.0.1:${port}`;
+      // P1-6: Use 'inherit' (never unread 'pipe') so chatty agents never deadlock on pipe buffer.
       child = spawn(bin, args, {
         cwd: rootDir,
-        stdio: ['ignore', 'pipe', 'inherit'],
+        stdio: ['ignore', 'inherit', 'inherit'],
+      });
+      // P1-6: Never crash host Vite if the `paraglide` binary hasn't been built yet.
+      child.on('error', (err) => {
+        console.warn(
+          `[paraglide] Failed to launch '${bin}': ${err?.message || err}. ` +
+          `Run \`cargo build --bin paraglide\` or install \`paraglide\` on PATH.`,
+        );
+        child = null;
       });
 
       const cleanup = () => {
@@ -91,6 +107,7 @@ export function paraglideVite(options = {}) {
       server.httpServer?.once('close', cleanup);
       process.once('exit', cleanup);
 
+      // Proxy injects ONLY the reporter token (never runnerToken) so browser scripts cannot call runner routes.
       server.middlewares.use('/__paraglide', async (req, res) => {
         if (!isLoopbackHostHeader(req.headers.host)) {
           res.statusCode = 403;
@@ -109,7 +126,7 @@ export function paraglideVite(options = {}) {
         const body = chunks.length ? Buffer.concat(chunks) : undefined;
 
         const targetUrl = `${daemonUrl}${req.url || '/'}`;
-        const fwdHeaders = { Authorization: `Bearer ${token}` };
+        const fwdHeaders = { Authorization: `Bearer ${reporterToken}` };
         if (req.headers['content-type']) {
           fwdHeaders['Content-Type'] = String(req.headers['content-type']);
         }

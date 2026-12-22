@@ -5,6 +5,7 @@
     "packages/*"
   ],
   "scripts": {
+    "test": "node --test packages/overlay/test/overlay.machine.test.ts packages/overlay/test/consent-parity.test.mjs",
     "demo": "npm --prefix examples/demo-app run dev"
   }
 }

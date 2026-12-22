@@ -266,9 +266,12 @@ pub async fn call_tool(
                     .to_string(),
                 recorded_at: now_secs(),
             };
+            let lease_epoch = scope
+                .pinned_lease_epoch
+                .or_else(|| args.get("lease_epoch").and_then(Value::as_u64));
             let mut store = ParaglideStore::open(db_path).map_err(|e| e.to_string())?;
             store
-                .record_grade(case_id, grade, now_secs())
+                .record_grade(case_id, grade, lease_epoch, now_secs())
                 .map_err(|e| e.to_string())?;
             Ok(json!({ "ok": true, "case_id": case_id }))
         }

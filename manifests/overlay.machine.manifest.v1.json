@@ -7,7 +7,7 @@
   "reaches": ["host"],
   "types": {
     "SpotInfo": { "kind": "struct", "fields": {"label": "string", "detail": "string", "pcId": "string", "srcHint": "string", "selector": "string", "x": "f64", "y": "f64", "width": "f64", "height": "f64"} },
-    "OverlayUi": { "kind": "struct", "fields": {"isIdle": "bool", "isTapping": "bool", "isComposing": "bool", "isSubmitting": "bool", "isConfirming": "bool", "showCue": "bool", "cueMessage": "string", "closableCue": "bool", "confirmationCue": "bool", "comment": "string", "submitLabel": "string", "hideSpots": "bool", "requireComment": "bool", "canSubmit": "bool", "submittedCount": "u64", "errorMessage": "string"} }
+    "OverlayUi": { "kind": "struct", "fields": {"isIdle": "bool", "isTapping": "bool", "isComposing": "bool", "isSubmitting": "bool", "isConfirming": "bool", "showCue": "bool", "cueMessage": "string", "closableCue": "bool", "confirmationCue": "bool", "comment": "string", "submitLabel": "string", "hideSpots": "bool", "requireComment": "bool", "canSubmit": "bool", "hasError": "bool", "errorMessage": "string", "submittedCount": "u64"} }
   },
   "in_facts": [
     { "name": "openClicked", "fields": {} },
@@ -33,11 +33,11 @@
         "submitting": [],
         "tapping": ["exitClicked", "privacyChanged", "spotTapped"]
       },
-      "properties": ["exitClicked always returns to idle", "empty comment never enters submitting", "submitting ok exits feedback mode and increments submittedCount"]
+      "properties": ["exitClicked always returns to idle", "empty comment never enters submitting", "submitting ok exits feedback mode and increments submittedCount", "active draft always carries positive draftSeq"]
     }
   },
   "views": {
-    "ui": { "pub": true, "type": "OverlayUi", "fields": {"isIdle": "bool", "isTapping": "bool", "isComposing": "bool", "isSubmitting": "bool", "isConfirming": "bool", "showCue": "bool", "cueMessage": "string", "closableCue": "bool", "confirmationCue": "bool", "comment": "string", "submitLabel": "string", "hideSpots": "bool", "requireComment": "bool", "canSubmit": "bool", "submittedCount": "u64", "errorMessage": "string"} }
+    "ui": { "pub": true, "type": "OverlayUi", "fields": {"isIdle": "bool", "isTapping": "bool", "isComposing": "bool", "isSubmitting": "bool", "isConfirming": "bool", "showCue": "bool", "cueMessage": "string", "closableCue": "bool", "confirmationCue": "bool", "comment": "string", "submitLabel": "string", "hideSpots": "bool", "requireComment": "bool", "canSubmit": "bool", "hasError": "bool", "errorMessage": "string", "submittedCount": "u64"} }
   },
   "effects": [
     { "name": "sendFeedback", "in_state": "submitting", "deadline_ms": 15000, "uses": ["host"], "ok_fields": {"caseId": "string"}, "fail_fields": {"message": "string"} }
@@ -45,7 +45,7 @@
   "resources": [],
   "provenance": {
     "inputs": [
-      { "path": "machines/overlay.machine", "sha256": "sha256:208a08aef1f336db83d8c89dd428459ff2c4387e34d74012eb053ff3c714a3d1" }
+      { "path": "machines/overlay.machine", "sha256": "sha256:55282711d0c94f506e0876cf93d1f6f4e2fee4b6ffa3c25d8a4dec733984cd85" }
     ]
   }
 }

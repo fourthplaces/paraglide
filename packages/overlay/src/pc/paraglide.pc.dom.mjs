@@ -935,7 +935,7 @@ export function createThankYou(initial, existingRoot, opts) {
   return new _H_ThankYou(initial, existingRoot, opts);
 }
 
-const _t_SendFeedback = tpl("<div class=\"_pc_SendFeedback_div_27f80551_0\"><div class=\"_pc_SendFeedback_div_d981bc97_0\"><div class=\"_pc_ResearchPage_div_fe4ec08c_0 _pc_inst_af32f3ac_0 v-capture\"><header class=\"_pc_ResearchPage_header_c05acfa4_0\"><div class=\"_pc_ResearchPage_div_12d3206b_0\"><svg class=\"_pc_OmonoMark_svg_4d441e85_0 _pc_inst_c6859d21_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" viewBox=\"0 0 28 28\"><circle class=\"_pc_OmonoMark_circle_0e73ecbd_0\" cx=\"14\" cy=\"14\" r=\"12.5\" stroke-width=\"1\"></circle><circle class=\"_pc_OmonoMark_circle_04eff5d3_0\" cx=\"14\" cy=\"14\" r=\"8.5\" stroke-width=\"1\"></circle><circle class=\"_pc_OmonoMark_circle_21462c16_0\" cx=\"14\" cy=\"14\" r=\"4.5\" stroke-width=\"1\"></circle><circle class=\"_pc_OmonoMark_circle_459a18f9_0\" cx=\"14\" cy=\"14\" fill=\"currentColor\" r=\"1.5\" stroke=\"none\"></circle></svg><span class=\"_pc_ResearchPage_span_4d6a47d4_0\">Omono</span></div><button class=\"_pc_ResearchPage_button_56ef2276_0\" aria-label=\"Open library\" type=\"button\"><svg class=\"_pc_LibraryIcon_svg_6fcf93f0_0 _pc_inst_89ac1779_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.4\" viewBox=\"0 0 24 24\"><path class=\"_pc_LibraryIcon_path_563b940a_0\" d=\"M4 4v16M8 8v12M12 6v14M16 6l4 14\"></path></svg></button></header><p class=\"_pc_ResearchPage_p_98fcd3b5_0\">FIELD NOTES   /   04</p><h1 class=\"_pc_ResearchPage_h1_410b814d_0\">Transit Corridor</h1><div class=\"_pc_ResearchPage_div_f711cdcc_0\" aria-hidden=\"true\"></div><div class=\"_pc_ResearchPage_div_b573c056_0\"><button class=\"_pc_ResearchPage_button_f413ec07_0\" type=\"button\"><svg class=\"_pc_PanesIcon_svg_e17cb3f8_0 _pc_inst_7b4eb771_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.2\" viewBox=\"0 0 16 16\"><path class=\"_pc_PanesIcon_path_d72123ad_0\" d=\"M2 3h12v10H2zM8 3v10\"></path></svg><span class=\"_pc_ResearchPage_span_89ee12c9_0\">Compare</span></button></div><div class=\"_pc_ResearchPage_div_c6cc0fc9_0\"><div class=\"_pc_ResearchPage_div_ebf47a6e_0\"><div class=\"_pc_CorridorMap_div_55082f3b_0 _pc_inst_82e42069_0\" aria-label=\"Map of the proposed Nicollet transit alignment crossing the Mississippi\" role=\"img\"></div></div><div class=\"_pc_ResearchPage_div_7ce33345_0\"></div></div><div class=\"_pc_ResearchPage_div_2c99eaf7_0\"><p class=\"_pc_ResearchPage_p_39413756_0\">Fig. 01    Proposed alignment</p><span class=\"_pc_ResearchPage_span_570350fc_0\">1 source</span></div><article class=\"_pc_ResearchPage_article_7895ca6d_0\"><h2 class=\"_pc_ResearchPage_h2_78774513_0\">A new route through Nicollet</h2><p class=\"_pc_ResearchPage_p_6b13971d_0\">The Metro Council approved a route along Nicollet Avenue, placing seven stations within a short walk of the south side.</p><p class=\"_pc_ResearchPage_p_81678c3c_0\">City Clerk filing 8841 · 12 Nov 2026</p></article></div></div><div class=\"_pc_SendFeedback_div_da9f2191_0\"><div class=\"_pc_ResearchPage_div_fe4ec08c_0 _pc_inst_e3b827f2_0 v-idle\"><header class=\"_pc_ResearchPage_header_c05acfa4_0\"><div class=\"_pc_ResearchPage_div_12d3206b_0\"><svg class=\"_pc_OmonoMark_svg_4d441e85_0 _pc_inst_c6859d21_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" viewBox=\"0 0 28 28\"><circle class=\"_pc_OmonoMark_circle_0e73ecbd_0\" cx=\"14\" cy=\"14\" r=\"12.5\" stroke-width=\"1\"></circle><circle class=\"_pc_OmonoMark_circle_04eff5d3_0\" cx=\"14\" cy=\"14\" r=\"8.5\" stroke-width=\"1\"></circle><circle class=\"_pc_OmonoMark_circle_21462c16_0\" cx=\"14\" cy=\"14\" r=\"4.5\" stroke-width=\"1\"></circle><circle class=\"_pc_OmonoMark_circle_459a18f9_0\" cx=\"14\" cy=\"14\" fill=\"currentColor\" r=\"1.5\" stroke=\"none\"></circle></svg><span class=\"_pc_ResearchPage_span_4d6a47d4_0\">Omono</span></div><button class=\"_pc_ResearchPage_button_56ef2276_0\" aria-label=\"Open library\" type=\"button\"><svg class=\"_pc_LibraryIcon_svg_6fcf93f0_0 _pc_inst_89ac1779_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.4\" viewBox=\"0 0 24 24\"><path class=\"_pc_LibraryIcon_path_563b940a_0\" d=\"M4 4v16M8 8v12M12 6v14M16 6l4 14\"></path></svg></button></header><p class=\"_pc_ResearchPage_p_98fcd3b5_0\">FIELD NOTES   /   04</p><h1 class=\"_pc_ResearchPage_h1_410b814d_0\">Transit Corridor</h1><div class=\"_pc_ResearchPage_div_f711cdcc_0\" aria-hidden=\"true\"></div><div class=\"_pc_ResearchPage_div_b573c056_0\"><button class=\"_pc_ResearchPage_button_f413ec07_0\" type=\"button\"><svg class=\"_pc_PanesIcon_svg_e17cb3f8_0 _pc_inst_7b4eb771_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.2\" viewBox=\"0 0 16 16\"><path class=\"_pc_PanesIcon_path_d72123ad_0\" d=\"M2 3h12v10H2zM8 3v10\"></path></svg><span class=\"_pc_ResearchPage_span_89ee12c9_0\">Compare</span></button></div><div class=\"_pc_ResearchPage_div_c6cc0fc9_0\"><div class=\"_pc_ResearchPage_div_ebf47a6e_0\"><div class=\"_pc_CorridorMap_div_55082f3b_0 _pc_inst_82e42069_0\" aria-label=\"Map of the proposed Nicollet transit alignment crossing the Mississippi\" role=\"img\"></div></div><div class=\"_pc_ResearchPage_div_7ce33345_0\"></div></div><div class=\"_pc_ResearchPage_div_2c99eaf7_0\"><p class=\"_pc_ResearchPage_p_39413756_0\">Fig. 01    Proposed alignment</p><span class=\"_pc_ResearchPage_span_570350fc_0\">1 source</span></div><article class=\"_pc_ResearchPage_article_7895ca6d_0\"><h2 class=\"_pc_ResearchPage_h2_78774513_0\">A new route through Nicollet</h2><p class=\"_pc_ResearchPage_p_6b13971d_0\">The Metro Council approved a route along Nicollet Avenue, placing seven stations within a short walk of the south side.</p><p class=\"_pc_ResearchPage_p_81678c3c_0\">City Clerk filing 8841 · 12 Nov 2026</p></article></div></div><div class=\"_pc_SendFeedback_div_403eb955_0\"><div class=\"_pc_SendFeedback_div_f4c8e421_0\"><div class=\"_pc_FeedbackComposer_div_ab1fdb75_0 _pc_inst_6fb9bde5_0\" aria-label=\"Feedback\" role=\"group\"><h2 class=\"_pc_FeedbackComposer_h2_a580ef21_0\">Feedback</h2><textarea class=\"_pc_FeedbackComposer_textarea_6a8c7b2f_0\" aria-label=\"Comment\" placeholder=\"Add a comment…\" rows=\"3\">Compare opens a blank pane when I have just one source.</textarea><div class=\"_pc_FeedbackComposer_div_f7f872c7_0\"><div class=\"_pc_FeedbackComposer_div_acbd37b1_0\" aria-label=\"Spot 1: Compare button\" role=\"img\"><div class=\"_pc_FeedbackComposer_div_205037ba_0\"><svg class=\"_pc_FeedbackComposer_svg_f706edd4_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.2\" viewBox=\"0 0 16 16\"><path class=\"_pc_FeedbackComposer_path_a8540c2e_0\" d=\"M2 3h12v10H2zM8 3v10\"></path></svg><span class=\"_pc_FeedbackComposer_span_4fc99826_0\">Compare</span></div><span class=\"_pc_FeedbackComposer_span_4c126820_0\">1</span></div><div class=\"_pc_FeedbackComposer_div_4e381a64_0\" aria-label=\"Spot 2: Corridor map around the Nicollet stop\" role=\"img\"><div class=\"_pc_CorridorMap_div_55082f3b_0 _pc_inst_eaf1abb7_0 v-thumbnail\" aria-label=\"Map of the proposed Nicollet transit alignment crossing the Mississippi\" role=\"img\"></div><span class=\"_pc_FeedbackComposer_span_753551b0_0\">2</span></div><div class=\"_pc_FeedbackComposer_div_a4e5fde4_0\" aria-label=\"Spot 3: Figure caption, Fig. 01, 1 source\" role=\"img\"><div class=\"_pc_FeedbackComposer_div_f9d3dda4_0\"><span class=\"_pc_FeedbackComposer_span_db458577_0\">Fig. 01</span><span class=\"_pc_FeedbackComposer_span_862b99ee_0\">1 source</span></div><span class=\"_pc_FeedbackComposer_span_06a9fc08_0\">3</span></div></div><div class=\"_pc_FeedbackComposer_div_be870d19_0\"><label class=\"_pc_FeedbackComposer_label_2ef25c67_0\"><input class=\"_pc_FeedbackComposer_input_93fe86d3_0\" aria-label=\"Cancel\" name=\"cancel-feedback\" type=\"checkbox\"><span class=\"_pc_FeedbackComposer_span_19426722_0\" aria-hidden=\"true\">Cancel</span></label><label class=\"_pc_FeedbackComposer_label_ee7d7c6b_0\"><input class=\"_pc_FeedbackComposer_input_bc021404_0\" aria-label=\"Send\" name=\"send-feedback\" type=\"checkbox\"><span class=\"_pc_FeedbackComposer_span_1a2bf2ed_0\" aria-hidden=\"true\">Send</span></label></div></div></div></div><div class=\"_pc_SendFeedback_div_2f4ee4a0_0\"><div class=\"_pc_PointCue_div_f4a3fb0c_0 _pc_inst_d8efd97d_0 v-confirmation\" role=\"status\"><svg class=\"_pc_PointCue_svg_7dde3a9e_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.4\" viewBox=\"0 0 16 16\"><path class=\"_pc_PointCue_path_e338d847_0\" d=\"M3 2.5 13 6.8 8.8 8.6 7 12.8Z\"></path></svg><span class=\"_pc_PointCue_span_3e4eefc1_0\">Thanks for the feedback! We’ll get to this shortly.</span><label class=\"_pc_PointCue_label_11d2f1ad_0\"><input class=\"_pc_PointCue_input_bc99d06f_0\" aria-label=\"Exit feedback mode\" name=\"exit-mode\" type=\"checkbox\"><span class=\"_pc_PointCue_span_7287ec20_0\" aria-hidden=\"true\">×</span></label></div></div></div>", false);
+const _t_SendFeedback = tpl("<div class=\"_pc_SendFeedback_div_27f80551_0\"><div class=\"_pc_SendFeedback_div_d981bc97_0\"><div class=\"_pc_ResearchPage_div_fe4ec08c_0 _pc_inst_af32f3ac_0 v-capture\"><header class=\"_pc_ResearchPage_header_c05acfa4_0\"><div class=\"_pc_ResearchPage_div_12d3206b_0\"><svg class=\"_pc_OmonoMark_svg_4d441e85_0 _pc_inst_c6859d21_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" viewBox=\"0 0 28 28\"><circle class=\"_pc_OmonoMark_circle_0e73ecbd_0\" cx=\"14\" cy=\"14\" r=\"12.5\" stroke-width=\"1\"></circle><circle class=\"_pc_OmonoMark_circle_04eff5d3_0\" cx=\"14\" cy=\"14\" r=\"8.5\" stroke-width=\"1\"></circle><circle class=\"_pc_OmonoMark_circle_21462c16_0\" cx=\"14\" cy=\"14\" r=\"4.5\" stroke-width=\"1\"></circle><circle class=\"_pc_OmonoMark_circle_459a18f9_0\" cx=\"14\" cy=\"14\" fill=\"currentColor\" r=\"1.5\" stroke=\"none\"></circle></svg><span class=\"_pc_ResearchPage_span_4d6a47d4_0\">Omono</span></div><button class=\"_pc_ResearchPage_button_56ef2276_0\" aria-label=\"Open library\" type=\"button\"><svg class=\"_pc_LibraryIcon_svg_6fcf93f0_0 _pc_inst_89ac1779_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.4\" viewBox=\"0 0 24 24\"><path class=\"_pc_LibraryIcon_path_563b940a_0\" d=\"M4 4v16M8 8v12M12 6v14M16 6l4 14\"></path></svg></button></header><p class=\"_pc_ResearchPage_p_98fcd3b5_0\">FIELD NOTES   /   04</p><h1 class=\"_pc_ResearchPage_h1_410b814d_0\">Transit Corridor</h1><div class=\"_pc_ResearchPage_div_f711cdcc_0\" aria-hidden=\"true\"></div><div class=\"_pc_ResearchPage_div_b573c056_0\"><button class=\"_pc_ResearchPage_button_f413ec07_0\" type=\"button\"><svg class=\"_pc_PanesIcon_svg_e17cb3f8_0 _pc_inst_7b4eb771_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.2\" viewBox=\"0 0 16 16\"><path class=\"_pc_PanesIcon_path_d72123ad_0\" d=\"M2 3h12v10H2zM8 3v10\"></path></svg><span class=\"_pc_ResearchPage_span_89ee12c9_0\">Compare</span></button></div><div class=\"_pc_ResearchPage_div_c6cc0fc9_0\"><div class=\"_pc_ResearchPage_div_ebf47a6e_0\"><div class=\"_pc_CorridorMap_div_55082f3b_0 _pc_inst_82e42069_0\" aria-label=\"Map of the proposed Nicollet transit alignment crossing the Mississippi\" role=\"img\"></div></div><div class=\"_pc_ResearchPage_div_7ce33345_0\"></div></div><div class=\"_pc_ResearchPage_div_2c99eaf7_0\"><p class=\"_pc_ResearchPage_p_39413756_0\">Fig. 01    Proposed alignment</p><span class=\"_pc_ResearchPage_span_570350fc_0\">1 source</span></div><article class=\"_pc_ResearchPage_article_7895ca6d_0\"><h2 class=\"_pc_ResearchPage_h2_78774513_0\">A new route through Nicollet</h2><p class=\"_pc_ResearchPage_p_6b13971d_0\">The Metro Council approved a route along Nicollet Avenue, placing seven stations within a short walk of the south side.</p><p class=\"_pc_ResearchPage_p_81678c3c_0\">City Clerk filing 8841 · 12 Nov 2026</p></article></div></div><div class=\"_pc_SendFeedback_div_da9f2191_0\"><div class=\"_pc_ResearchPage_div_fe4ec08c_0 _pc_inst_e3b827f2_0 v-idle\"><header class=\"_pc_ResearchPage_header_c05acfa4_0\"><div class=\"_pc_ResearchPage_div_12d3206b_0\"><svg class=\"_pc_OmonoMark_svg_4d441e85_0 _pc_inst_c6859d21_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" viewBox=\"0 0 28 28\"><circle class=\"_pc_OmonoMark_circle_0e73ecbd_0\" cx=\"14\" cy=\"14\" r=\"12.5\" stroke-width=\"1\"></circle><circle class=\"_pc_OmonoMark_circle_04eff5d3_0\" cx=\"14\" cy=\"14\" r=\"8.5\" stroke-width=\"1\"></circle><circle class=\"_pc_OmonoMark_circle_21462c16_0\" cx=\"14\" cy=\"14\" r=\"4.5\" stroke-width=\"1\"></circle><circle class=\"_pc_OmonoMark_circle_459a18f9_0\" cx=\"14\" cy=\"14\" fill=\"currentColor\" r=\"1.5\" stroke=\"none\"></circle></svg><span class=\"_pc_ResearchPage_span_4d6a47d4_0\">Omono</span></div><button class=\"_pc_ResearchPage_button_56ef2276_0\" aria-label=\"Open library\" type=\"button\"><svg class=\"_pc_LibraryIcon_svg_6fcf93f0_0 _pc_inst_89ac1779_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.4\" viewBox=\"0 0 24 24\"><path class=\"_pc_LibraryIcon_path_563b940a_0\" d=\"M4 4v16M8 8v12M12 6v14M16 6l4 14\"></path></svg></button></header><p class=\"_pc_ResearchPage_p_98fcd3b5_0\">FIELD NOTES   /   04</p><h1 class=\"_pc_ResearchPage_h1_410b814d_0\">Transit Corridor</h1><div class=\"_pc_ResearchPage_div_f711cdcc_0\" aria-hidden=\"true\"></div><div class=\"_pc_ResearchPage_div_b573c056_0\"><button class=\"_pc_ResearchPage_button_f413ec07_0\" type=\"button\"><svg class=\"_pc_PanesIcon_svg_e17cb3f8_0 _pc_inst_7b4eb771_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.2\" viewBox=\"0 0 16 16\"><path class=\"_pc_PanesIcon_path_d72123ad_0\" d=\"M2 3h12v10H2zM8 3v10\"></path></svg><span class=\"_pc_ResearchPage_span_89ee12c9_0\">Compare</span></button></div><div class=\"_pc_ResearchPage_div_c6cc0fc9_0\"><div class=\"_pc_ResearchPage_div_ebf47a6e_0\"><div class=\"_pc_CorridorMap_div_55082f3b_0 _pc_inst_82e42069_0\" aria-label=\"Map of the proposed Nicollet transit alignment crossing the Mississippi\" role=\"img\"></div></div><div class=\"_pc_ResearchPage_div_7ce33345_0\"></div></div><div class=\"_pc_ResearchPage_div_2c99eaf7_0\"><p class=\"_pc_ResearchPage_p_39413756_0\">Fig. 01    Proposed alignment</p><span class=\"_pc_ResearchPage_span_570350fc_0\">1 source</span></div><article class=\"_pc_ResearchPage_article_7895ca6d_0\"><h2 class=\"_pc_ResearchPage_h2_78774513_0\">A new route through Nicollet</h2><p class=\"_pc_ResearchPage_p_6b13971d_0\">The Metro Council approved a route along Nicollet Avenue, placing seven stations within a short walk of the south side.</p><p class=\"_pc_ResearchPage_p_81678c3c_0\">City Clerk filing 8841 · 12 Nov 2026</p></article></div></div><div class=\"_pc_SendFeedback_div_403eb955_0\"><div class=\"_pc_SendFeedback_div_f4c8e421_0\"><div class=\"_pc_FeedbackComposer_div_ab1fdb75_0 _pc_inst_6fb9bde5_0\" aria-label=\"Feedback\" role=\"group\"><h2 class=\"_pc_FeedbackComposer_h2_a580ef21_0\">Feedback</h2><textarea class=\"_pc_FeedbackComposer_textarea_6a8c7b2f_0\" aria-label=\"Comment\" placeholder=\"Add a comment…\" rows=\"3\">Compare opens a blank pane when I have just one source.</textarea><div class=\"_pc_FeedbackComposer_div_f7f872c7_0\"><div class=\"_pc_FeedbackComposer_div_acbd37b1_0\" aria-label=\"Spot 1: Compare button\" role=\"img\"><div class=\"_pc_FeedbackComposer_div_205037ba_0\"><svg class=\"_pc_FeedbackComposer_svg_f706edd4_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.2\" viewBox=\"0 0 16 16\"><path class=\"_pc_FeedbackComposer_path_a8540c2e_0\" d=\"M2 3h12v10H2zM8 3v10\"></path></svg><span class=\"_pc_FeedbackComposer_span_4fc99826_0\">Compare</span></div><span class=\"_pc_FeedbackComposer_span_4c126820_0\">1</span></div><div class=\"_pc_FeedbackComposer_div_4e381a64_0\" aria-label=\"Spot 2: Corridor map around the Nicollet stop\" role=\"img\"><div class=\"_pc_CorridorMap_div_55082f3b_0 _pc_inst_eaf1abb7_0 v-thumbnail\" aria-label=\"Map of the proposed Nicollet transit alignment crossing the Mississippi\" role=\"img\"></div><span class=\"_pc_FeedbackComposer_span_753551b0_0\">2</span></div><div class=\"_pc_FeedbackComposer_div_a4e5fde4_0\" aria-label=\"Spot 3: Figure caption, Fig. 01, 1 source\" role=\"img\"><div class=\"_pc_FeedbackComposer_div_f9d3dda4_0\"><span class=\"_pc_FeedbackComposer_span_db458577_0\">Fig. 01</span><span class=\"_pc_FeedbackComposer_span_862b99ee_0\">1 source</span></div><span class=\"_pc_FeedbackComposer_span_06a9fc08_0\">3</span></div></div><p class=\"_pc_FeedbackComposer_p_12d3fdc3_0\" role=\"alert\"> </p><div class=\"_pc_FeedbackComposer_div_be870d19_0\"><label class=\"_pc_FeedbackComposer_label_2ef25c67_0\"><input class=\"_pc_FeedbackComposer_input_93fe86d3_0\" aria-label=\"Cancel\" name=\"cancel-feedback\" type=\"checkbox\"><span class=\"_pc_FeedbackComposer_span_19426722_0\" aria-hidden=\"true\">Cancel</span></label><label class=\"_pc_FeedbackComposer_label_ee7d7c6b_0\"><input class=\"_pc_FeedbackComposer_input_bc021404_0\" aria-label=\"Send\" name=\"send-feedback\" type=\"checkbox\"><span class=\"_pc_FeedbackComposer_span_1a2bf2ed_0\" aria-hidden=\"true\">Send</span></label></div></div></div></div><div class=\"_pc_SendFeedback_div_2f4ee4a0_0\"><div class=\"_pc_PointCue_div_f4a3fb0c_0 _pc_inst_d8efd97d_0 v-confirmation\" role=\"status\"><svg class=\"_pc_PointCue_svg_7dde3a9e_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.4\" viewBox=\"0 0 16 16\"><path class=\"_pc_PointCue_path_e338d847_0\" d=\"M3 2.5 13 6.8 8.8 8.6 7 12.8Z\"></path></svg><span class=\"_pc_PointCue_span_3e4eefc1_0\">Thanks for the feedback! We’ll get to this shortly.</span><label class=\"_pc_PointCue_label_11d2f1ad_0\"><input class=\"_pc_PointCue_input_bc99d06f_0\" aria-label=\"Exit feedback mode\" name=\"exit-mode\" type=\"checkbox\"><span class=\"_pc_PointCue_span_7287ec20_0\" aria-hidden=\"true\">×</span></label></div></div></div>", false);
 const _sg_SendFeedback = Object.freeze({ "spotItems": 8 });
 class _H_SendFeedback {
   slotGaps = _sg_SendFeedback;
@@ -1029,28 +1029,33 @@ class _H_SendFeedback {
     const _n84 = _n81.nextSibling;
     const _n85 = _n70.nextSibling;
     const _n86 = _n85.firstChild;
-    const _n87 = _n86.firstChild;
-    const _n88 = _n87.nextSibling;
-    const _n89 = _n86.nextSibling;
-    const _n90 = _n89.firstChild;
-    const _n91 = _n90.nextSibling;
+    const _n87 = _n85.nextSibling;
+    const _n88 = _n87.firstChild;
+    const _n89 = _n88.firstChild;
+    const _n90 = _n89.nextSibling;
+    const _n91 = _n88.nextSibling;
     const _n92 = _n91.firstChild;
-    const _n93 = _n64.nextSibling;
+    const _n93 = _n92.nextSibling;
     const _n94 = _n93.firstChild;
-    const _n95 = _n94.firstChild;
+    const _n95 = _n64.nextSibling;
     const _n96 = _n95.firstChild;
-    const _n97 = _n95.nextSibling;
+    const _n97 = _n96.firstChild;
     const _n98 = _n97.firstChild;
     const _n99 = _n97.nextSibling;
     const _n100 = _n99.firstChild;
-    const _n101 = _n100.nextSibling;
+    const _n101 = _n99.nextSibling;
+    const _n102 = _n101.firstChild;
+    const _n103 = _n102.nextSibling;
     this._t0 = _n69;
     this._dt0 = "Compare opens a blank pane when I have just one source.";
-    this._t1 = _n92;
-    this._dt1 = "Send";
-    this._t2 = _n98;
-    this._dt2 = "Thanks for the feedback! We’ll get to this shortly.";
-    this._a0 = _n90;
+    this._t1 = _n86;
+    this._dt1 = "";
+    _n86.data = "";
+    this._t2 = _n94;
+    this._dt2 = "Send";
+    this._t3 = _n100;
+    this._dt3 = "Thanks for the feedback! We’ll get to this shortly.";
+    this._a0 = _n92;
     this._da0 = "Send";
     this.slots = _EMPTY;
     this.nodes = {
@@ -1104,21 +1109,22 @@ class _H_SendFeedback {
       "figureText": _n82,
       "sourceText": _n83,
       "captionPin": _n84,
-      "footer": _n85,
-      "cancel": _n86,
-      "cancelInput": _n87,
-      "cancelText": _n88,
-      "send": _n89,
-      "sendInput": _n90,
-      "sendText": _n91,
-      "confirmationSpot": _n93,
-      "cue": _n100,
-      "cursorIcon": _n95,
-      "arrow": _n96,
-      "cueText": _n97,
-      "exit": _n99,
-      "exitInput": _n100,
-      "exitMark": _n101,
+      "errorNote": _n85,
+      "footer": _n87,
+      "cancel": _n88,
+      "cancelInput": _n89,
+      "cancelText": _n90,
+      "send": _n91,
+      "sendInput": _n92,
+      "sendText": _n93,
+      "confirmationSpot": _n95,
+      "cue": _n102,
+      "cursorIcon": _n97,
+      "arrow": _n98,
+      "cueText": _n99,
+      "exit": _n101,
+      "exitInput": _n102,
+      "exitMark": _n103,
     };
     this._vb0 = false;
     this._vb1 = false;
@@ -1143,14 +1149,17 @@ class _H_SendFeedback {
   set_dismissed(v) {
     const _b = Boolean(v); if (_b !== this._vb1) { this._vb1 = _b; this._cls(); }
   }
+  set_errorMessage(v) {
+    const _s1 = v == null ? "" : String(v); if (_s1 !== this._dt1) { this._dt1 = _s1; this._t1.data = _s1; }
+  }
   set_message(v) {
-    const _s2 = v == null ? "Thanks for the feedback! We’ll get to this shortly." : String(v); if (_s2 !== this._dt2) { this._dt2 = _s2; this._t2.data = _s2; }
+    const _s3 = v == null ? "Thanks for the feedback! We’ll get to this shortly." : String(v); if (_s3 !== this._dt3) { this._dt3 = _s3; this._t3.data = _s3; }
   }
   set_sent(v) {
     const _b = Boolean(v); if (_b !== this._vb0) { this._vb0 = _b; this._cls(); }
   }
   set_submitLabel(v) {
-    const _s1 = v == null ? "Send" : String(v); if (_s1 !== this._dt1) { this._dt1 = _s1; this._t1.data = _s1; }
+    const _s2 = v == null ? "Send" : String(v); if (_s2 !== this._dt2) { this._dt2 = _s2; this._t2.data = _s2; }
     const _sa0 = v == null ? null : String(v); if (_sa0 !== this._da0) { this._da0 = _sa0; if (_sa0 === null) this._a0.removeAttribute("aria-label"); else this._a0.setAttribute("aria-label", _sa0); }
   }
   update(next) {
@@ -1162,8 +1171,9 @@ class _H_SendFeedback {
     if (next.dismissed !== undefined) { const _b = Boolean(next.dismissed); if (_b !== this._vb1) { this._vb1 = _b; _cd = true; } }
     if (_cd) this._cls();
     if (next.comment !== undefined) { const _s = next.comment === null ? "Compare opens a blank pane when I have just one source." : String(next.comment); if (_s !== this._dt0) { this._dt0 = _s; this._t0.data = _s; } }
-    if (next.submitLabel !== undefined) { const _s = next.submitLabel === null ? "Send" : String(next.submitLabel); if (_s !== this._dt1) { this._dt1 = _s; this._t1.data = _s; } }
-    if (next.message !== undefined) { const _s = next.message === null ? "Thanks for the feedback! We’ll get to this shortly." : String(next.message); if (_s !== this._dt2) { this._dt2 = _s; this._t2.data = _s; } }
+    if (next.errorMessage !== undefined) { const _s = next.errorMessage === null ? "" : String(next.errorMessage); if (_s !== this._dt1) { this._dt1 = _s; this._t1.data = _s; } }
+    if (next.submitLabel !== undefined) { const _s = next.submitLabel === null ? "Send" : String(next.submitLabel); if (_s !== this._dt2) { this._dt2 = _s; this._t2.data = _s; } }
+    if (next.message !== undefined) { const _s = next.message === null ? "Thanks for the feedback! We’ll get to this shortly." : String(next.message); if (_s !== this._dt3) { this._dt3 = _s; this._t3.data = _s; } }
     if (next.submitLabel !== undefined) { const _s = next.submitLabel === null ? null : String(next.submitLabel); if (_s !== this._da0) { this._da0 = _s; if (_s === null) this._a0.removeAttribute("aria-label"); else this._a0.setAttribute("aria-label", _s); } }
   }
   destroy() {
@@ -1175,7 +1185,7 @@ export function createSendFeedback(initial, existingRoot, opts) {
 }
 createSendFeedback.slotGaps = _sg_SendFeedback;
 
-const _t_PrivateDraft = tpl("<div class=\"_pc_PrivateDraft_div_5906a11e_0\"><div class=\"_pc_ResearchPage_div_fe4ec08c_0 _pc_inst_0307b932_0 v-idle\"><header class=\"_pc_ResearchPage_header_c05acfa4_0\"><div class=\"_pc_ResearchPage_div_12d3206b_0\"><svg class=\"_pc_OmonoMark_svg_4d441e85_0 _pc_inst_c6859d21_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" viewBox=\"0 0 28 28\"><circle class=\"_pc_OmonoMark_circle_0e73ecbd_0\" cx=\"14\" cy=\"14\" r=\"12.5\" stroke-width=\"1\"></circle><circle class=\"_pc_OmonoMark_circle_04eff5d3_0\" cx=\"14\" cy=\"14\" r=\"8.5\" stroke-width=\"1\"></circle><circle class=\"_pc_OmonoMark_circle_21462c16_0\" cx=\"14\" cy=\"14\" r=\"4.5\" stroke-width=\"1\"></circle><circle class=\"_pc_OmonoMark_circle_459a18f9_0\" cx=\"14\" cy=\"14\" fill=\"currentColor\" r=\"1.5\" stroke=\"none\"></circle></svg><span class=\"_pc_ResearchPage_span_4d6a47d4_0\">Omono</span></div><button class=\"_pc_ResearchPage_button_56ef2276_0\" aria-label=\"Open library\" type=\"button\"><svg class=\"_pc_LibraryIcon_svg_6fcf93f0_0 _pc_inst_89ac1779_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.4\" viewBox=\"0 0 24 24\"><path class=\"_pc_LibraryIcon_path_563b940a_0\" d=\"M4 4v16M8 8v12M12 6v14M16 6l4 14\"></path></svg></button></header><p class=\"_pc_ResearchPage_p_98fcd3b5_0\">FIELD NOTES   /   04</p><h1 class=\"_pc_ResearchPage_h1_410b814d_0\">Transit Corridor</h1><div class=\"_pc_ResearchPage_div_f711cdcc_0\" aria-hidden=\"true\"></div><div class=\"_pc_ResearchPage_div_b573c056_0\"><button class=\"_pc_ResearchPage_button_f413ec07_0\" type=\"button\"><svg class=\"_pc_PanesIcon_svg_e17cb3f8_0 _pc_inst_7b4eb771_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.2\" viewBox=\"0 0 16 16\"><path class=\"_pc_PanesIcon_path_d72123ad_0\" d=\"M2 3h12v10H2zM8 3v10\"></path></svg><span class=\"_pc_ResearchPage_span_89ee12c9_0\">Compare</span></button></div><div class=\"_pc_ResearchPage_div_c6cc0fc9_0\"><div class=\"_pc_ResearchPage_div_ebf47a6e_0\"><div class=\"_pc_CorridorMap_div_55082f3b_0 _pc_inst_82e42069_0\" aria-label=\"Map of the proposed Nicollet transit alignment crossing the Mississippi\" role=\"img\"></div></div><div class=\"_pc_ResearchPage_div_7ce33345_0\"></div></div><div class=\"_pc_ResearchPage_div_2c99eaf7_0\"><p class=\"_pc_ResearchPage_p_39413756_0\">Fig. 01    Proposed alignment</p><span class=\"_pc_ResearchPage_span_570350fc_0\">1 source</span></div><article class=\"_pc_ResearchPage_article_7895ca6d_0\"><h2 class=\"_pc_ResearchPage_h2_78774513_0\">A new route through Nicollet</h2><p class=\"_pc_ResearchPage_p_6b13971d_0\">The Metro Council approved a route along Nicollet Avenue, placing seven stations within a short walk of the south side.</p><p class=\"_pc_ResearchPage_p_81678c3c_0\">City Clerk filing 8841 · 12 Nov 2026</p></article></div><div class=\"_pc_PrivateDraft_div_0e6d4452_0\"><div class=\"_pc_PrivateDraft_div_bd9b82ab_0\"><div class=\"_pc_FeedbackComposer_div_ab1fdb75_0 _pc_inst_82a35206_0 v-strict\" aria-label=\"Feedback\" role=\"group\"><h2 class=\"_pc_FeedbackComposer_h2_a580ef21_0\">Feedback</h2><textarea class=\"_pc_FeedbackComposer_textarea_6a8c7b2f_0\" aria-label=\"Comment\" placeholder=\"Add a comment…\" rows=\"3\">Compare opens a blank pane when I have just one source.</textarea><div class=\"_pc_FeedbackComposer_div_f7f872c7_0\"><div class=\"_pc_FeedbackComposer_div_acbd37b1_0\" aria-label=\"Spot 1: Compare button\" role=\"img\"><div class=\"_pc_FeedbackComposer_div_205037ba_0\"><svg class=\"_pc_FeedbackComposer_svg_f706edd4_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.2\" viewBox=\"0 0 16 16\"><path class=\"_pc_FeedbackComposer_path_a8540c2e_0\" d=\"M2 3h12v10H2zM8 3v10\"></path></svg><span class=\"_pc_FeedbackComposer_span_4fc99826_0\">Compare</span></div><span class=\"_pc_FeedbackComposer_span_4c126820_0\">1</span></div><div class=\"_pc_FeedbackComposer_div_4e381a64_0\" aria-label=\"Spot 2: Corridor map around the Nicollet stop\" role=\"img\"><div class=\"_pc_CorridorMap_div_55082f3b_0 _pc_inst_eaf1abb7_0 v-thumbnail\" aria-label=\"Map of the proposed Nicollet transit alignment crossing the Mississippi\" role=\"img\"></div><span class=\"_pc_FeedbackComposer_span_753551b0_0\">2</span></div><div class=\"_pc_FeedbackComposer_div_a4e5fde4_0\" aria-label=\"Spot 3: Figure caption, Fig. 01, 1 source\" role=\"img\"><div class=\"_pc_FeedbackComposer_div_f9d3dda4_0\"><span class=\"_pc_FeedbackComposer_span_db458577_0\">Fig. 01</span><span class=\"_pc_FeedbackComposer_span_862b99ee_0\">1 source</span></div><span class=\"_pc_FeedbackComposer_span_06a9fc08_0\">3</span></div></div><div class=\"_pc_FeedbackComposer_div_be870d19_0\"><label class=\"_pc_FeedbackComposer_label_2ef25c67_0\"><input class=\"_pc_FeedbackComposer_input_93fe86d3_0\" aria-label=\"Cancel\" name=\"cancel-feedback\" type=\"checkbox\"><span class=\"_pc_FeedbackComposer_span_19426722_0\" aria-hidden=\"true\">Cancel</span></label><label class=\"_pc_FeedbackComposer_label_ee7d7c6b_0\"><input class=\"_pc_FeedbackComposer_input_bc021404_0\" aria-label=\"Send\" name=\"send-feedback\" type=\"checkbox\"><span class=\"_pc_FeedbackComposer_span_1a2bf2ed_0\" aria-hidden=\"true\">Send</span></label></div></div></div></div><div class=\"_pc_PrivateDraft_div_1671cf91_0\"><div class=\"_pc_PointCue_div_f4a3fb0c_0 _pc_inst_b9a295c9_0 v-confirmation\" role=\"status\"><svg class=\"_pc_PointCue_svg_7dde3a9e_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.4\" viewBox=\"0 0 16 16\"><path class=\"_pc_PointCue_path_e338d847_0\" d=\"M3 2.5 13 6.8 8.8 8.6 7 12.8Z\"></path></svg><span class=\"_pc_PointCue_span_3e4eefc1_0\">Thanks for the feedback! We’ll get to this shortly.</span><label class=\"_pc_PointCue_label_11d2f1ad_0\"><input class=\"_pc_PointCue_input_bc99d06f_0\" aria-label=\"Exit feedback mode\" name=\"exit-mode\" type=\"checkbox\"><span class=\"_pc_PointCue_span_7287ec20_0\" aria-hidden=\"true\">×</span></label></div></div></div>", false);
+const _t_PrivateDraft = tpl("<div class=\"_pc_PrivateDraft_div_5906a11e_0\"><div class=\"_pc_ResearchPage_div_fe4ec08c_0 _pc_inst_0307b932_0 v-idle\"><header class=\"_pc_ResearchPage_header_c05acfa4_0\"><div class=\"_pc_ResearchPage_div_12d3206b_0\"><svg class=\"_pc_OmonoMark_svg_4d441e85_0 _pc_inst_c6859d21_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" viewBox=\"0 0 28 28\"><circle class=\"_pc_OmonoMark_circle_0e73ecbd_0\" cx=\"14\" cy=\"14\" r=\"12.5\" stroke-width=\"1\"></circle><circle class=\"_pc_OmonoMark_circle_04eff5d3_0\" cx=\"14\" cy=\"14\" r=\"8.5\" stroke-width=\"1\"></circle><circle class=\"_pc_OmonoMark_circle_21462c16_0\" cx=\"14\" cy=\"14\" r=\"4.5\" stroke-width=\"1\"></circle><circle class=\"_pc_OmonoMark_circle_459a18f9_0\" cx=\"14\" cy=\"14\" fill=\"currentColor\" r=\"1.5\" stroke=\"none\"></circle></svg><span class=\"_pc_ResearchPage_span_4d6a47d4_0\">Omono</span></div><button class=\"_pc_ResearchPage_button_56ef2276_0\" aria-label=\"Open library\" type=\"button\"><svg class=\"_pc_LibraryIcon_svg_6fcf93f0_0 _pc_inst_89ac1779_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.4\" viewBox=\"0 0 24 24\"><path class=\"_pc_LibraryIcon_path_563b940a_0\" d=\"M4 4v16M8 8v12M12 6v14M16 6l4 14\"></path></svg></button></header><p class=\"_pc_ResearchPage_p_98fcd3b5_0\">FIELD NOTES   /   04</p><h1 class=\"_pc_ResearchPage_h1_410b814d_0\">Transit Corridor</h1><div class=\"_pc_ResearchPage_div_f711cdcc_0\" aria-hidden=\"true\"></div><div class=\"_pc_ResearchPage_div_b573c056_0\"><button class=\"_pc_ResearchPage_button_f413ec07_0\" type=\"button\"><svg class=\"_pc_PanesIcon_svg_e17cb3f8_0 _pc_inst_7b4eb771_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.2\" viewBox=\"0 0 16 16\"><path class=\"_pc_PanesIcon_path_d72123ad_0\" d=\"M2 3h12v10H2zM8 3v10\"></path></svg><span class=\"_pc_ResearchPage_span_89ee12c9_0\">Compare</span></button></div><div class=\"_pc_ResearchPage_div_c6cc0fc9_0\"><div class=\"_pc_ResearchPage_div_ebf47a6e_0\"><div class=\"_pc_CorridorMap_div_55082f3b_0 _pc_inst_82e42069_0\" aria-label=\"Map of the proposed Nicollet transit alignment crossing the Mississippi\" role=\"img\"></div></div><div class=\"_pc_ResearchPage_div_7ce33345_0\"></div></div><div class=\"_pc_ResearchPage_div_2c99eaf7_0\"><p class=\"_pc_ResearchPage_p_39413756_0\">Fig. 01    Proposed alignment</p><span class=\"_pc_ResearchPage_span_570350fc_0\">1 source</span></div><article class=\"_pc_ResearchPage_article_7895ca6d_0\"><h2 class=\"_pc_ResearchPage_h2_78774513_0\">A new route through Nicollet</h2><p class=\"_pc_ResearchPage_p_6b13971d_0\">The Metro Council approved a route along Nicollet Avenue, placing seven stations within a short walk of the south side.</p><p class=\"_pc_ResearchPage_p_81678c3c_0\">City Clerk filing 8841 · 12 Nov 2026</p></article></div><div class=\"_pc_PrivateDraft_div_0e6d4452_0\"><div class=\"_pc_PrivateDraft_div_bd9b82ab_0\"><div class=\"_pc_FeedbackComposer_div_ab1fdb75_0 _pc_inst_82a35206_0 v-strict\" aria-label=\"Feedback\" role=\"group\"><h2 class=\"_pc_FeedbackComposer_h2_a580ef21_0\">Feedback</h2><textarea class=\"_pc_FeedbackComposer_textarea_6a8c7b2f_0\" aria-label=\"Comment\" placeholder=\"Add a comment…\" rows=\"3\">Compare opens a blank pane when I have just one source.</textarea><div class=\"_pc_FeedbackComposer_div_f7f872c7_0\"><div class=\"_pc_FeedbackComposer_div_acbd37b1_0\" aria-label=\"Spot 1: Compare button\" role=\"img\"><div class=\"_pc_FeedbackComposer_div_205037ba_0\"><svg class=\"_pc_FeedbackComposer_svg_f706edd4_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.2\" viewBox=\"0 0 16 16\"><path class=\"_pc_FeedbackComposer_path_a8540c2e_0\" d=\"M2 3h12v10H2zM8 3v10\"></path></svg><span class=\"_pc_FeedbackComposer_span_4fc99826_0\">Compare</span></div><span class=\"_pc_FeedbackComposer_span_4c126820_0\">1</span></div><div class=\"_pc_FeedbackComposer_div_4e381a64_0\" aria-label=\"Spot 2: Corridor map around the Nicollet stop\" role=\"img\"><div class=\"_pc_CorridorMap_div_55082f3b_0 _pc_inst_eaf1abb7_0 v-thumbnail\" aria-label=\"Map of the proposed Nicollet transit alignment crossing the Mississippi\" role=\"img\"></div><span class=\"_pc_FeedbackComposer_span_753551b0_0\">2</span></div><div class=\"_pc_FeedbackComposer_div_a4e5fde4_0\" aria-label=\"Spot 3: Figure caption, Fig. 01, 1 source\" role=\"img\"><div class=\"_pc_FeedbackComposer_div_f9d3dda4_0\"><span class=\"_pc_FeedbackComposer_span_db458577_0\">Fig. 01</span><span class=\"_pc_FeedbackComposer_span_862b99ee_0\">1 source</span></div><span class=\"_pc_FeedbackComposer_span_06a9fc08_0\">3</span></div></div><p class=\"_pc_FeedbackComposer_p_12d3fdc3_0\" role=\"alert\"> </p><div class=\"_pc_FeedbackComposer_div_be870d19_0\"><label class=\"_pc_FeedbackComposer_label_2ef25c67_0\"><input class=\"_pc_FeedbackComposer_input_93fe86d3_0\" aria-label=\"Cancel\" name=\"cancel-feedback\" type=\"checkbox\"><span class=\"_pc_FeedbackComposer_span_19426722_0\" aria-hidden=\"true\">Cancel</span></label><label class=\"_pc_FeedbackComposer_label_ee7d7c6b_0\"><input class=\"_pc_FeedbackComposer_input_bc021404_0\" aria-label=\"Send\" name=\"send-feedback\" type=\"checkbox\"><span class=\"_pc_FeedbackComposer_span_1a2bf2ed_0\" aria-hidden=\"true\">Send</span></label></div></div></div></div><div class=\"_pc_PrivateDraft_div_1671cf91_0\"><div class=\"_pc_PointCue_div_f4a3fb0c_0 _pc_inst_b9a295c9_0 v-confirmation\" role=\"status\"><svg class=\"_pc_PointCue_svg_7dde3a9e_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.4\" viewBox=\"0 0 16 16\"><path class=\"_pc_PointCue_path_e338d847_0\" d=\"M3 2.5 13 6.8 8.8 8.6 7 12.8Z\"></path></svg><span class=\"_pc_PointCue_span_3e4eefc1_0\">Thanks for the feedback! We’ll get to this shortly.</span><label class=\"_pc_PointCue_label_11d2f1ad_0\"><input class=\"_pc_PointCue_input_bc99d06f_0\" aria-label=\"Exit feedback mode\" name=\"exit-mode\" type=\"checkbox\"><span class=\"_pc_PointCue_span_7287ec20_0\" aria-hidden=\"true\">×</span></label></div></div></div>", false);
 const _sg_PrivateDraft = Object.freeze({ "spotItems": 8 });
 class _H_PrivateDraft {
   slotGaps = _sg_PrivateDraft;
@@ -1236,28 +1246,33 @@ class _H_PrivateDraft {
     const _n51 = _n48.nextSibling;
     const _n52 = _n37.nextSibling;
     const _n53 = _n52.firstChild;
-    const _n54 = _n53.firstChild;
-    const _n55 = _n54.nextSibling;
-    const _n56 = _n53.nextSibling;
-    const _n57 = _n56.firstChild;
-    const _n58 = _n57.nextSibling;
+    const _n54 = _n52.nextSibling;
+    const _n55 = _n54.firstChild;
+    const _n56 = _n55.firstChild;
+    const _n57 = _n56.nextSibling;
+    const _n58 = _n55.nextSibling;
     const _n59 = _n58.firstChild;
-    const _n60 = _n31.nextSibling;
+    const _n60 = _n59.nextSibling;
     const _n61 = _n60.firstChild;
-    const _n62 = _n61.firstChild;
+    const _n62 = _n31.nextSibling;
     const _n63 = _n62.firstChild;
-    const _n64 = _n62.nextSibling;
+    const _n64 = _n63.firstChild;
     const _n65 = _n64.firstChild;
     const _n66 = _n64.nextSibling;
     const _n67 = _n66.firstChild;
-    const _n68 = _n67.nextSibling;
+    const _n68 = _n66.nextSibling;
+    const _n69 = _n68.firstChild;
+    const _n70 = _n69.nextSibling;
     this._t0 = _n36;
     this._dt0 = "Compare opens a blank pane when I have just one source.";
-    this._t1 = _n59;
-    this._dt1 = "Send";
-    this._t2 = _n65;
-    this._dt2 = "Thanks for the feedback! We’ll get to this shortly.";
-    this._a0 = _n57;
+    this._t1 = _n53;
+    this._dt1 = "";
+    _n53.data = "";
+    this._t2 = _n61;
+    this._dt2 = "Send";
+    this._t3 = _n67;
+    this._dt3 = "Thanks for the feedback! We’ll get to this shortly.";
+    this._a0 = _n59;
     this._da0 = "Send";
     this.slots = _EMPTY;
     this.nodes = {
@@ -1309,21 +1324,22 @@ class _H_PrivateDraft {
       "figureText": _n49,
       "sourceText": _n50,
       "captionPin": _n51,
-      "footer": _n52,
-      "cancel": _n53,
-      "cancelInput": _n54,
-      "cancelText": _n55,
-      "send": _n56,
-      "sendInput": _n57,
-      "sendText": _n58,
-      "confirmationSpot": _n60,
-      "cue": _n67,
-      "cursorIcon": _n62,
-      "arrow": _n63,
-      "cueText": _n64,
-      "exit": _n66,
-      "exitInput": _n67,
-      "exitMark": _n68,
+      "errorNote": _n52,
+      "footer": _n54,
+      "cancel": _n55,
+      "cancelInput": _n56,
+      "cancelText": _n57,
+      "send": _n58,
+      "sendInput": _n59,
+      "sendText": _n60,
+      "confirmationSpot": _n62,
+      "cue": _n69,
+      "cursorIcon": _n64,
+      "arrow": _n65,
+      "cueText": _n66,
+      "exit": _n68,
+      "exitInput": _n69,
+      "exitMark": _n70,
     };
     this._vb0 = false;
     this._vb1 = false;
@@ -1348,14 +1364,17 @@ class _H_PrivateDraft {
   set_dismissed(v) {
     const _b = Boolean(v); if (_b !== this._vb1) { this._vb1 = _b; this._cls(); }
   }
+  set_errorMessage(v) {
+    const _s1 = v == null ? "" : String(v); if (_s1 !== this._dt1) { this._dt1 = _s1; this._t1.data = _s1; }
+  }
   set_message(v) {
-    const _s2 = v == null ? "Thanks for the feedback! We’ll get to this shortly." : String(v); if (_s2 !== this._dt2) { this._dt2 = _s2; this._t2.data = _s2; }
+    const _s3 = v == null ? "Thanks for the feedback! We’ll get to this shortly." : String(v); if (_s3 !== this._dt3) { this._dt3 = _s3; this._t3.data = _s3; }
   }
   set_sent(v) {
     const _b = Boolean(v); if (_b !== this._vb0) { this._vb0 = _b; this._cls(); }
   }
   set_submitLabel(v) {
-    const _s1 = v == null ? "Send" : String(v); if (_s1 !== this._dt1) { this._dt1 = _s1; this._t1.data = _s1; }
+    const _s2 = v == null ? "Send" : String(v); if (_s2 !== this._dt2) { this._dt2 = _s2; this._t2.data = _s2; }
     const _sa0 = v == null ? null : String(v); if (_sa0 !== this._da0) { this._da0 = _sa0; if (_sa0 === null) this._a0.removeAttribute("aria-label"); else this._a0.setAttribute("aria-label", _sa0); }
   }
   update(next) {
@@ -1367,8 +1386,9 @@ class _H_PrivateDraft {
     if (next.dismissed !== undefined) { const _b = Boolean(next.dismissed); if (_b !== this._vb1) { this._vb1 = _b; _cd = true; } }
     if (_cd) this._cls();
     if (next.comment !== undefined) { const _s = next.comment === null ? "Compare opens a blank pane when I have just one source." : String(next.comment); if (_s !== this._dt0) { this._dt0 = _s; this._t0.data = _s; } }
-    if (next.submitLabel !== undefined) { const _s = next.submitLabel === null ? "Send" : String(next.submitLabel); if (_s !== this._dt1) { this._dt1 = _s; this._t1.data = _s; } }
-    if (next.message !== undefined) { const _s = next.message === null ? "Thanks for the feedback! We’ll get to this shortly." : String(next.message); if (_s !== this._dt2) { this._dt2 = _s; this._t2.data = _s; } }
+    if (next.errorMessage !== undefined) { const _s = next.errorMessage === null ? "" : String(next.errorMessage); if (_s !== this._dt1) { this._dt1 = _s; this._t1.data = _s; } }
+    if (next.submitLabel !== undefined) { const _s = next.submitLabel === null ? "Send" : String(next.submitLabel); if (_s !== this._dt2) { this._dt2 = _s; this._t2.data = _s; } }
+    if (next.message !== undefined) { const _s = next.message === null ? "Thanks for the feedback! We’ll get to this shortly." : String(next.message); if (_s !== this._dt3) { this._dt3 = _s; this._t3.data = _s; } }
     if (next.submitLabel !== undefined) { const _s = next.submitLabel === null ? null : String(next.submitLabel); if (_s !== this._da0) { this._da0 = _s; if (_s === null) this._a0.removeAttribute("aria-label"); else this._a0.setAttribute("aria-label", _s); } }
   }
   destroy() {
@@ -1380,7 +1400,7 @@ export function createPrivateDraft(initial, existingRoot, opts) {
 }
 createPrivateDraft.slotGaps = _sg_PrivateDraft;
 
-const _t_TapToReport = tpl("<div class=\"_pc_TapToReport_div_b3e9121c_0\"><div class=\"_pc_TapToReport_div_7e1eea2b_0\"><div class=\"_pc_TapToReport_div_fb991e70_0\" inert=\"true\"><div class=\"_pc_ResearchPage_div_fe4ec08c_0 _pc_inst_ed011a27_0 v-pointing\"><header class=\"_pc_ResearchPage_header_c05acfa4_0\"><div class=\"_pc_ResearchPage_div_12d3206b_0\"><svg class=\"_pc_OmonoMark_svg_4d441e85_0 _pc_inst_c6859d21_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" viewBox=\"0 0 28 28\"><circle class=\"_pc_OmonoMark_circle_0e73ecbd_0\" cx=\"14\" cy=\"14\" r=\"12.5\" stroke-width=\"1\"></circle><circle class=\"_pc_OmonoMark_circle_04eff5d3_0\" cx=\"14\" cy=\"14\" r=\"8.5\" stroke-width=\"1\"></circle><circle class=\"_pc_OmonoMark_circle_21462c16_0\" cx=\"14\" cy=\"14\" r=\"4.5\" stroke-width=\"1\"></circle><circle class=\"_pc_OmonoMark_circle_459a18f9_0\" cx=\"14\" cy=\"14\" fill=\"currentColor\" r=\"1.5\" stroke=\"none\"></circle></svg><span class=\"_pc_ResearchPage_span_4d6a47d4_0\">Omono</span></div><button class=\"_pc_ResearchPage_button_56ef2276_0\" aria-label=\"Open library\" type=\"button\"><svg class=\"_pc_LibraryIcon_svg_6fcf93f0_0 _pc_inst_89ac1779_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.4\" viewBox=\"0 0 24 24\"><path class=\"_pc_LibraryIcon_path_563b940a_0\" d=\"M4 4v16M8 8v12M12 6v14M16 6l4 14\"></path></svg></button></header><p class=\"_pc_ResearchPage_p_98fcd3b5_0\">FIELD NOTES   /   04</p><h1 class=\"_pc_ResearchPage_h1_410b814d_0\">Transit Corridor</h1><div class=\"_pc_ResearchPage_div_f711cdcc_0\" aria-hidden=\"true\"></div><div class=\"_pc_ResearchPage_div_b573c056_0\"><button class=\"_pc_ResearchPage_button_f413ec07_0\" type=\"button\"><svg class=\"_pc_PanesIcon_svg_e17cb3f8_0 _pc_inst_7b4eb771_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.2\" viewBox=\"0 0 16 16\"><path class=\"_pc_PanesIcon_path_d72123ad_0\" d=\"M2 3h12v10H2zM8 3v10\"></path></svg><span class=\"_pc_ResearchPage_span_89ee12c9_0\">Compare</span></button></div><div class=\"_pc_ResearchPage_div_c6cc0fc9_0\"><div class=\"_pc_ResearchPage_div_ebf47a6e_0\"><div class=\"_pc_CorridorMap_div_55082f3b_0 _pc_inst_82e42069_0\" aria-label=\"Map of the proposed Nicollet transit alignment crossing the Mississippi\" role=\"img\"></div></div><div class=\"_pc_ResearchPage_div_7ce33345_0\"></div></div><div class=\"_pc_ResearchPage_div_2c99eaf7_0\"><p class=\"_pc_ResearchPage_p_39413756_0\">Fig. 01    Proposed alignment</p><span class=\"_pc_ResearchPage_span_570350fc_0\">1 source</span></div><article class=\"_pc_ResearchPage_article_7895ca6d_0\"><h2 class=\"_pc_ResearchPage_h2_78774513_0\">A new route through Nicollet</h2><p class=\"_pc_ResearchPage_p_6b13971d_0\">The Metro Council approved a route along Nicollet Avenue, placing seven stations within a short walk of the south side.</p><p class=\"_pc_ResearchPage_p_81678c3c_0\">City Clerk filing 8841 · 12 Nov 2026</p></article></div></div><div class=\"_pc_TapToReport_div_74c6713f_0\"><input class=\"_pc_TapToReport_input_c57cfd8e_0\" aria-label=\"Leave a comment\" name=\"start-comment\" type=\"checkbox\"></div><form class=\"_pc_TapToReport_form_29100cf4_0\" method=\"dialog\"><div class=\"_pc_TapToReport_div_9b9d0b73_0\"><div class=\"_pc_TapToReport_div_8a31e684_0\"><div class=\"_pc_FeedbackComposer_div_ab1fdb75_0 _pc_inst_f8e6a619_0 v-strict v-requireComment\" aria-label=\"Feedback\" role=\"group\"><h2 class=\"_pc_FeedbackComposer_h2_a580ef21_0\">Feedback</h2><textarea class=\"_pc_FeedbackComposer_textarea_6a8c7b2f_0\" aria-label=\"Comment\" placeholder=\"Add a comment…\" rows=\"3\"> </textarea><div class=\"_pc_FeedbackComposer_div_f7f872c7_0\"><div class=\"_pc_FeedbackComposer_div_acbd37b1_0\" aria-label=\"Spot 1: Compare button\" role=\"img\"><div class=\"_pc_FeedbackComposer_div_205037ba_0\"><svg class=\"_pc_FeedbackComposer_svg_f706edd4_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.2\" viewBox=\"0 0 16 16\"><path class=\"_pc_FeedbackComposer_path_a8540c2e_0\" d=\"M2 3h12v10H2zM8 3v10\"></path></svg><span class=\"_pc_FeedbackComposer_span_4fc99826_0\">Compare</span></div><span class=\"_pc_FeedbackComposer_span_4c126820_0\">1</span></div><div class=\"_pc_FeedbackComposer_div_4e381a64_0\" aria-label=\"Spot 2: Corridor map around the Nicollet stop\" role=\"img\"><div class=\"_pc_CorridorMap_div_55082f3b_0 _pc_inst_eaf1abb7_0 v-thumbnail\" aria-label=\"Map of the proposed Nicollet transit alignment crossing the Mississippi\" role=\"img\"></div><span class=\"_pc_FeedbackComposer_span_753551b0_0\">2</span></div><div class=\"_pc_FeedbackComposer_div_a4e5fde4_0\" aria-label=\"Spot 3: Figure caption, Fig. 01, 1 source\" role=\"img\"><div class=\"_pc_FeedbackComposer_div_f9d3dda4_0\"><span class=\"_pc_FeedbackComposer_span_db458577_0\">Fig. 01</span><span class=\"_pc_FeedbackComposer_span_862b99ee_0\">1 source</span></div><span class=\"_pc_FeedbackComposer_span_06a9fc08_0\">3</span></div></div><div class=\"_pc_FeedbackComposer_div_be870d19_0\"><label class=\"_pc_FeedbackComposer_label_2ef25c67_0\"><input class=\"_pc_FeedbackComposer_input_93fe86d3_0\" aria-label=\"Cancel\" name=\"cancel-feedback\" type=\"checkbox\"><span class=\"_pc_FeedbackComposer_span_19426722_0\" aria-hidden=\"true\">Cancel</span></label><label class=\"_pc_FeedbackComposer_label_ee7d7c6b_0\"><input class=\"_pc_FeedbackComposer_input_bc021404_0\" aria-label=\"Submit\" name=\"send-feedback\" type=\"checkbox\"><span class=\"_pc_FeedbackComposer_span_1a2bf2ed_0\" aria-hidden=\"true\">Submit</span></label></div></div></div></div><div class=\"_pc_TapToReport_div_33c95b66_0\"><button class=\"_pc_TapToReport_button_6e36afed_0\" aria-label=\"Leave another comment\" type=\"reset\"></button></div></form><div class=\"_pc_TapToReport_div_bb844680_0\"><div class=\"_pc_PointCue_div_f4a3fb0c_0 _pc_inst_460ae26a_0 v-closable\" role=\"status\"><svg class=\"_pc_PointCue_svg_7dde3a9e_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.4\" viewBox=\"0 0 16 16\"><path class=\"_pc_PointCue_path_e338d847_0\" d=\"M3 2.5 13 6.8 8.8 8.6 7 12.8Z\"></path></svg><span class=\"_pc_PointCue_span_3e4eefc1_0\">Tap anything to leave feedback.</span><label class=\"_pc_PointCue_label_11d2f1ad_0\"><input class=\"_pc_PointCue_input_bc99d06f_0\" aria-label=\"Exit feedback mode\" name=\"exit-mode\" type=\"checkbox\"><span class=\"_pc_PointCue_span_7287ec20_0\" aria-hidden=\"true\">×</span></label></div></div><div class=\"_pc_TapToReport_div_c7cdee2f_0\"><div class=\"_pc_PointCue_div_f4a3fb0c_0 _pc_inst_91a0724a_0 v-closable\" role=\"status\"><svg class=\"_pc_PointCue_svg_7dde3a9e_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.4\" viewBox=\"0 0 16 16\"><path class=\"_pc_PointCue_path_e338d847_0\" d=\"M3 2.5 13 6.8 8.8 8.6 7 12.8Z\"></path></svg><span class=\"_pc_PointCue_span_3e4eefc1_0\">Thank you! Tap another item to comment.</span><label class=\"_pc_PointCue_label_11d2f1ad_0\"><input class=\"_pc_PointCue_input_bc99d06f_0\" aria-label=\"Exit feedback mode\" name=\"exit-mode\" type=\"checkbox\"><span class=\"_pc_PointCue_span_7287ec20_0\" aria-hidden=\"true\">×</span></label></div></div></div><div class=\"_pc_TapToReport_div_063e3e80_0\"><div class=\"_pc_Step1_AmbientCorner_div_8ec500b1_0 _pc_inst_8e1fd752_0\"><div class=\"_pc_ResearchPage_div_fe4ec08c_0 _pc_inst_67363087_0 v-idle\"><header class=\"_pc_ResearchPage_header_c05acfa4_0\"><div class=\"_pc_ResearchPage_div_12d3206b_0\"><svg class=\"_pc_OmonoMark_svg_4d441e85_0 _pc_inst_c6859d21_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" viewBox=\"0 0 28 28\"><circle class=\"_pc_OmonoMark_circle_0e73ecbd_0\" cx=\"14\" cy=\"14\" r=\"12.5\" stroke-width=\"1\"></circle><circle class=\"_pc_OmonoMark_circle_04eff5d3_0\" cx=\"14\" cy=\"14\" r=\"8.5\" stroke-width=\"1\"></circle><circle class=\"_pc_OmonoMark_circle_21462c16_0\" cx=\"14\" cy=\"14\" r=\"4.5\" stroke-width=\"1\"></circle><circle class=\"_pc_OmonoMark_circle_459a18f9_0\" cx=\"14\" cy=\"14\" fill=\"currentColor\" r=\"1.5\" stroke=\"none\"></circle></svg><span class=\"_pc_ResearchPage_span_4d6a47d4_0\">Omono</span></div><button class=\"_pc_ResearchPage_button_56ef2276_0\" aria-label=\"Open library\" type=\"button\"><svg class=\"_pc_LibraryIcon_svg_6fcf93f0_0 _pc_inst_89ac1779_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.4\" viewBox=\"0 0 24 24\"><path class=\"_pc_LibraryIcon_path_563b940a_0\" d=\"M4 4v16M8 8v12M12 6v14M16 6l4 14\"></path></svg></button></header><p class=\"_pc_ResearchPage_p_98fcd3b5_0\">FIELD NOTES   /   04</p><h1 class=\"_pc_ResearchPage_h1_410b814d_0\">Transit Corridor</h1><div class=\"_pc_ResearchPage_div_f711cdcc_0\" aria-hidden=\"true\"></div><div class=\"_pc_ResearchPage_div_b573c056_0\"><button class=\"_pc_ResearchPage_button_f413ec07_0\" type=\"button\"><svg class=\"_pc_PanesIcon_svg_e17cb3f8_0 _pc_inst_7b4eb771_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.2\" viewBox=\"0 0 16 16\"><path class=\"_pc_PanesIcon_path_d72123ad_0\" d=\"M2 3h12v10H2zM8 3v10\"></path></svg><span class=\"_pc_ResearchPage_span_89ee12c9_0\">Compare</span></button></div><div class=\"_pc_ResearchPage_div_c6cc0fc9_0\"><div class=\"_pc_ResearchPage_div_ebf47a6e_0\"><div class=\"_pc_CorridorMap_div_55082f3b_0 _pc_inst_82e42069_0\" aria-label=\"Map of the proposed Nicollet transit alignment crossing the Mississippi\" role=\"img\"></div></div><div class=\"_pc_ResearchPage_div_7ce33345_0\"></div></div><div class=\"_pc_ResearchPage_div_2c99eaf7_0\"><p class=\"_pc_ResearchPage_p_39413756_0\">Fig. 01    Proposed alignment</p><span class=\"_pc_ResearchPage_span_570350fc_0\">1 source</span></div><article class=\"_pc_ResearchPage_article_7895ca6d_0\"><h2 class=\"_pc_ResearchPage_h2_78774513_0\">A new route through Nicollet</h2><p class=\"_pc_ResearchPage_p_6b13971d_0\">The Metro Council approved a route along Nicollet Avenue, placing seven stations within a short walk of the south side.</p><p class=\"_pc_ResearchPage_p_81678c3c_0\">City Clerk filing 8841 · 12 Nov 2026</p></article></div><div class=\"_pc_Step1_AmbientCorner_div_c3ce726e_0\"><button class=\"_pc_CornerTrigger_button_0cb4f52a_0 _pc_inst_50da9773_0\" aria-haspopup=\"dialog\" type=\"button\"><span class=\"_pc_CornerTrigger_span_94ee553e_0\" aria-hidden=\"true\"></span><span class=\"_pc_CornerTrigger_span_2585638c_0\">Feedback</span></button></div></div></div></div>", false);
+const _t_TapToReport = tpl("<div class=\"_pc_TapToReport_div_b3e9121c_0\"><div class=\"_pc_TapToReport_div_7e1eea2b_0\"><div class=\"_pc_TapToReport_div_fb991e70_0\" inert=\"true\"><div class=\"_pc_ResearchPage_div_fe4ec08c_0 _pc_inst_ed011a27_0 v-pointing\"><header class=\"_pc_ResearchPage_header_c05acfa4_0\"><div class=\"_pc_ResearchPage_div_12d3206b_0\"><svg class=\"_pc_OmonoMark_svg_4d441e85_0 _pc_inst_c6859d21_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" viewBox=\"0 0 28 28\"><circle class=\"_pc_OmonoMark_circle_0e73ecbd_0\" cx=\"14\" cy=\"14\" r=\"12.5\" stroke-width=\"1\"></circle><circle class=\"_pc_OmonoMark_circle_04eff5d3_0\" cx=\"14\" cy=\"14\" r=\"8.5\" stroke-width=\"1\"></circle><circle class=\"_pc_OmonoMark_circle_21462c16_0\" cx=\"14\" cy=\"14\" r=\"4.5\" stroke-width=\"1\"></circle><circle class=\"_pc_OmonoMark_circle_459a18f9_0\" cx=\"14\" cy=\"14\" fill=\"currentColor\" r=\"1.5\" stroke=\"none\"></circle></svg><span class=\"_pc_ResearchPage_span_4d6a47d4_0\">Omono</span></div><button class=\"_pc_ResearchPage_button_56ef2276_0\" aria-label=\"Open library\" type=\"button\"><svg class=\"_pc_LibraryIcon_svg_6fcf93f0_0 _pc_inst_89ac1779_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.4\" viewBox=\"0 0 24 24\"><path class=\"_pc_LibraryIcon_path_563b940a_0\" d=\"M4 4v16M8 8v12M12 6v14M16 6l4 14\"></path></svg></button></header><p class=\"_pc_ResearchPage_p_98fcd3b5_0\">FIELD NOTES   /   04</p><h1 class=\"_pc_ResearchPage_h1_410b814d_0\">Transit Corridor</h1><div class=\"_pc_ResearchPage_div_f711cdcc_0\" aria-hidden=\"true\"></div><div class=\"_pc_ResearchPage_div_b573c056_0\"><button class=\"_pc_ResearchPage_button_f413ec07_0\" type=\"button\"><svg class=\"_pc_PanesIcon_svg_e17cb3f8_0 _pc_inst_7b4eb771_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.2\" viewBox=\"0 0 16 16\"><path class=\"_pc_PanesIcon_path_d72123ad_0\" d=\"M2 3h12v10H2zM8 3v10\"></path></svg><span class=\"_pc_ResearchPage_span_89ee12c9_0\">Compare</span></button></div><div class=\"_pc_ResearchPage_div_c6cc0fc9_0\"><div class=\"_pc_ResearchPage_div_ebf47a6e_0\"><div class=\"_pc_CorridorMap_div_55082f3b_0 _pc_inst_82e42069_0\" aria-label=\"Map of the proposed Nicollet transit alignment crossing the Mississippi\" role=\"img\"></div></div><div class=\"_pc_ResearchPage_div_7ce33345_0\"></div></div><div class=\"_pc_ResearchPage_div_2c99eaf7_0\"><p class=\"_pc_ResearchPage_p_39413756_0\">Fig. 01    Proposed alignment</p><span class=\"_pc_ResearchPage_span_570350fc_0\">1 source</span></div><article class=\"_pc_ResearchPage_article_7895ca6d_0\"><h2 class=\"_pc_ResearchPage_h2_78774513_0\">A new route through Nicollet</h2><p class=\"_pc_ResearchPage_p_6b13971d_0\">The Metro Council approved a route along Nicollet Avenue, placing seven stations within a short walk of the south side.</p><p class=\"_pc_ResearchPage_p_81678c3c_0\">City Clerk filing 8841 · 12 Nov 2026</p></article></div></div><div class=\"_pc_TapToReport_div_74c6713f_0\"><input class=\"_pc_TapToReport_input_c57cfd8e_0\" aria-label=\"Leave a comment\" name=\"start-comment\" type=\"checkbox\"></div><form class=\"_pc_TapToReport_form_29100cf4_0\" method=\"dialog\"><div class=\"_pc_TapToReport_div_9b9d0b73_0\"><div class=\"_pc_TapToReport_div_8a31e684_0\"><div class=\"_pc_FeedbackComposer_div_ab1fdb75_0 _pc_inst_f8e6a619_0 v-strict v-requireComment\" aria-label=\"Feedback\" role=\"group\"><h2 class=\"_pc_FeedbackComposer_h2_a580ef21_0\">Feedback</h2><textarea class=\"_pc_FeedbackComposer_textarea_6a8c7b2f_0\" aria-label=\"Comment\" placeholder=\"Add a comment…\" rows=\"3\"> </textarea><div class=\"_pc_FeedbackComposer_div_f7f872c7_0\"><div class=\"_pc_FeedbackComposer_div_acbd37b1_0\" aria-label=\"Spot 1: Compare button\" role=\"img\"><div class=\"_pc_FeedbackComposer_div_205037ba_0\"><svg class=\"_pc_FeedbackComposer_svg_f706edd4_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.2\" viewBox=\"0 0 16 16\"><path class=\"_pc_FeedbackComposer_path_a8540c2e_0\" d=\"M2 3h12v10H2zM8 3v10\"></path></svg><span class=\"_pc_FeedbackComposer_span_4fc99826_0\">Compare</span></div><span class=\"_pc_FeedbackComposer_span_4c126820_0\">1</span></div><div class=\"_pc_FeedbackComposer_div_4e381a64_0\" aria-label=\"Spot 2: Corridor map around the Nicollet stop\" role=\"img\"><div class=\"_pc_CorridorMap_div_55082f3b_0 _pc_inst_eaf1abb7_0 v-thumbnail\" aria-label=\"Map of the proposed Nicollet transit alignment crossing the Mississippi\" role=\"img\"></div><span class=\"_pc_FeedbackComposer_span_753551b0_0\">2</span></div><div class=\"_pc_FeedbackComposer_div_a4e5fde4_0\" aria-label=\"Spot 3: Figure caption, Fig. 01, 1 source\" role=\"img\"><div class=\"_pc_FeedbackComposer_div_f9d3dda4_0\"><span class=\"_pc_FeedbackComposer_span_db458577_0\">Fig. 01</span><span class=\"_pc_FeedbackComposer_span_862b99ee_0\">1 source</span></div><span class=\"_pc_FeedbackComposer_span_06a9fc08_0\">3</span></div></div><p class=\"_pc_FeedbackComposer_p_12d3fdc3_0\" role=\"alert\"> </p><div class=\"_pc_FeedbackComposer_div_be870d19_0\"><label class=\"_pc_FeedbackComposer_label_2ef25c67_0\"><input class=\"_pc_FeedbackComposer_input_93fe86d3_0\" aria-label=\"Cancel\" name=\"cancel-feedback\" type=\"checkbox\"><span class=\"_pc_FeedbackComposer_span_19426722_0\" aria-hidden=\"true\">Cancel</span></label><label class=\"_pc_FeedbackComposer_label_ee7d7c6b_0\"><input class=\"_pc_FeedbackComposer_input_bc021404_0\" aria-label=\"Submit\" name=\"send-feedback\" type=\"checkbox\"><span class=\"_pc_FeedbackComposer_span_1a2bf2ed_0\" aria-hidden=\"true\">Submit</span></label></div></div></div></div><div class=\"_pc_TapToReport_div_33c95b66_0\"><button class=\"_pc_TapToReport_button_6e36afed_0\" aria-label=\"Leave another comment\" type=\"reset\"></button></div></form><div class=\"_pc_TapToReport_div_bb844680_0\"><div class=\"_pc_PointCue_div_f4a3fb0c_0 _pc_inst_460ae26a_0 v-closable\" role=\"status\"><svg class=\"_pc_PointCue_svg_7dde3a9e_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.4\" viewBox=\"0 0 16 16\"><path class=\"_pc_PointCue_path_e338d847_0\" d=\"M3 2.5 13 6.8 8.8 8.6 7 12.8Z\"></path></svg><span class=\"_pc_PointCue_span_3e4eefc1_0\">Tap anything to leave feedback.</span><label class=\"_pc_PointCue_label_11d2f1ad_0\"><input class=\"_pc_PointCue_input_bc99d06f_0\" aria-label=\"Exit feedback mode\" name=\"exit-mode\" type=\"checkbox\"><span class=\"_pc_PointCue_span_7287ec20_0\" aria-hidden=\"true\">×</span></label></div></div><div class=\"_pc_TapToReport_div_c7cdee2f_0\"><div class=\"_pc_PointCue_div_f4a3fb0c_0 _pc_inst_91a0724a_0 v-closable\" role=\"status\"><svg class=\"_pc_PointCue_svg_7dde3a9e_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.4\" viewBox=\"0 0 16 16\"><path class=\"_pc_PointCue_path_e338d847_0\" d=\"M3 2.5 13 6.8 8.8 8.6 7 12.8Z\"></path></svg><span class=\"_pc_PointCue_span_3e4eefc1_0\">Thank you! Tap another item to comment.</span><label class=\"_pc_PointCue_label_11d2f1ad_0\"><input class=\"_pc_PointCue_input_bc99d06f_0\" aria-label=\"Exit feedback mode\" name=\"exit-mode\" type=\"checkbox\"><span class=\"_pc_PointCue_span_7287ec20_0\" aria-hidden=\"true\">×</span></label></div></div></div><div class=\"_pc_TapToReport_div_063e3e80_0\"><div class=\"_pc_Step1_AmbientCorner_div_8ec500b1_0 _pc_inst_8e1fd752_0\"><div class=\"_pc_ResearchPage_div_fe4ec08c_0 _pc_inst_67363087_0 v-idle\"><header class=\"_pc_ResearchPage_header_c05acfa4_0\"><div class=\"_pc_ResearchPage_div_12d3206b_0\"><svg class=\"_pc_OmonoMark_svg_4d441e85_0 _pc_inst_c6859d21_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" viewBox=\"0 0 28 28\"><circle class=\"_pc_OmonoMark_circle_0e73ecbd_0\" cx=\"14\" cy=\"14\" r=\"12.5\" stroke-width=\"1\"></circle><circle class=\"_pc_OmonoMark_circle_04eff5d3_0\" cx=\"14\" cy=\"14\" r=\"8.5\" stroke-width=\"1\"></circle><circle class=\"_pc_OmonoMark_circle_21462c16_0\" cx=\"14\" cy=\"14\" r=\"4.5\" stroke-width=\"1\"></circle><circle class=\"_pc_OmonoMark_circle_459a18f9_0\" cx=\"14\" cy=\"14\" fill=\"currentColor\" r=\"1.5\" stroke=\"none\"></circle></svg><span class=\"_pc_ResearchPage_span_4d6a47d4_0\">Omono</span></div><button class=\"_pc_ResearchPage_button_56ef2276_0\" aria-label=\"Open library\" type=\"button\"><svg class=\"_pc_LibraryIcon_svg_6fcf93f0_0 _pc_inst_89ac1779_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.4\" viewBox=\"0 0 24 24\"><path class=\"_pc_LibraryIcon_path_563b940a_0\" d=\"M4 4v16M8 8v12M12 6v14M16 6l4 14\"></path></svg></button></header><p class=\"_pc_ResearchPage_p_98fcd3b5_0\">FIELD NOTES   /   04</p><h1 class=\"_pc_ResearchPage_h1_410b814d_0\">Transit Corridor</h1><div class=\"_pc_ResearchPage_div_f711cdcc_0\" aria-hidden=\"true\"></div><div class=\"_pc_ResearchPage_div_b573c056_0\"><button class=\"_pc_ResearchPage_button_f413ec07_0\" type=\"button\"><svg class=\"_pc_PanesIcon_svg_e17cb3f8_0 _pc_inst_7b4eb771_0\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"1.2\" viewBox=\"0 0 16 16\"><path class=\"_pc_PanesIcon_path_d72123ad_0\" d=\"M2 3h12v10H2zM8 3v10\"></path></svg><span class=\"_pc_ResearchPage_span_89ee12c9_0\">Compare</span></button></div><div class=\"_pc_ResearchPage_div_c6cc0fc9_0\"><div class=\"_pc_ResearchPage_div_ebf47a6e_0\"><div class=\"_pc_CorridorMap_div_55082f3b_0 _pc_inst_82e42069_0\" aria-label=\"Map of the proposed Nicollet transit alignment crossing the Mississippi\" role=\"img\"></div></div><div class=\"_pc_ResearchPage_div_7ce33345_0\"></div></div><div class=\"_pc_ResearchPage_div_2c99eaf7_0\"><p class=\"_pc_ResearchPage_p_39413756_0\">Fig. 01    Proposed alignment</p><span class=\"_pc_ResearchPage_span_570350fc_0\">1 source</span></div><article class=\"_pc_ResearchPage_article_7895ca6d_0\"><h2 class=\"_pc_ResearchPage_h2_78774513_0\">A new route through Nicollet</h2><p class=\"_pc_ResearchPage_p_6b13971d_0\">The Metro Council approved a route along Nicollet Avenue, placing seven stations within a short walk of the south side.</p><p class=\"_pc_ResearchPage_p_81678c3c_0\">City Clerk filing 8841 · 12 Nov 2026</p></article></div><div class=\"_pc_Step1_AmbientCorner_div_c3ce726e_0\"><button class=\"_pc_CornerTrigger_button_0cb4f52a_0 _pc_inst_50da9773_0\" aria-haspopup=\"dialog\" type=\"button\"><span class=\"_pc_CornerTrigger_span_94ee553e_0\" aria-hidden=\"true\"></span><span class=\"_pc_CornerTrigger_span_2585638c_0\">Feedback</span></button></div></div></div></div>", false);
 const _sg_TapToReport = Object.freeze({ "spotItems": 8 });
 class _H_TapToReport {
   slotGaps = _sg_TapToReport;
@@ -1446,82 +1466,87 @@ class _H_TapToReport {
     const _n56 = _n53.nextSibling;
     const _n57 = _n42.nextSibling;
     const _n58 = _n57.firstChild;
-    const _n59 = _n58.firstChild;
-    const _n60 = _n59.nextSibling;
-    const _n61 = _n58.nextSibling;
-    const _n62 = _n61.firstChild;
-    const _n63 = _n62.nextSibling;
+    const _n59 = _n57.nextSibling;
+    const _n60 = _n59.firstChild;
+    const _n61 = _n60.firstChild;
+    const _n62 = _n61.nextSibling;
+    const _n63 = _n60.nextSibling;
     const _n64 = _n63.firstChild;
-    const _n65 = _n36.nextSibling;
+    const _n65 = _n64.nextSibling;
     const _n66 = _n65.firstChild;
-    const _n67 = _n35.nextSibling;
+    const _n67 = _n36.nextSibling;
     const _n68 = _n67.firstChild;
-    const _n69 = _n68.firstChild;
+    const _n69 = _n35.nextSibling;
     const _n70 = _n69.firstChild;
-    const _n71 = _n69.nextSibling;
+    const _n71 = _n70.firstChild;
     const _n72 = _n71.firstChild;
     const _n73 = _n71.nextSibling;
     const _n74 = _n73.firstChild;
-    const _n75 = _n74.nextSibling;
-    const _n76 = _n67.nextSibling;
-    const _n77 = _n76.firstChild;
-    const _n78 = _n77.firstChild;
+    const _n75 = _n73.nextSibling;
+    const _n76 = _n75.firstChild;
+    const _n77 = _n76.nextSibling;
+    const _n78 = _n69.nextSibling;
     const _n79 = _n78.firstChild;
-    const _n80 = _n78.nextSibling;
+    const _n80 = _n79.firstChild;
     const _n81 = _n80.firstChild;
     const _n82 = _n80.nextSibling;
     const _n83 = _n82.firstChild;
-    const _n84 = _n83.nextSibling;
-    const _n85 = _n0.nextSibling;
-    const _n86 = _n85.firstChild;
-    const _n87 = _n86.firstChild;
+    const _n84 = _n82.nextSibling;
+    const _n85 = _n84.firstChild;
+    const _n86 = _n85.nextSibling;
+    const _n87 = _n0.nextSibling;
     const _n88 = _n87.firstChild;
     const _n89 = _n88.firstChild;
     const _n90 = _n89.firstChild;
     const _n91 = _n90.firstChild;
-    const _n92 = _n91.nextSibling;
-    const _n93 = _n92.nextSibling;
+    const _n92 = _n91.firstChild;
+    const _n93 = _n92.firstChild;
     const _n94 = _n93.nextSibling;
-    const _n95 = _n90.nextSibling;
-    const _n96 = _n89.nextSibling;
-    const _n97 = _n96.firstChild;
-    const _n98 = _n97.firstChild;
-    const _n99 = _n88.nextSibling;
-    const _n100 = _n99.nextSibling;
-    const _n101 = _n100.nextSibling;
+    const _n95 = _n94.nextSibling;
+    const _n96 = _n95.nextSibling;
+    const _n97 = _n92.nextSibling;
+    const _n98 = _n91.nextSibling;
+    const _n99 = _n98.firstChild;
+    const _n100 = _n99.firstChild;
+    const _n101 = _n90.nextSibling;
     const _n102 = _n101.nextSibling;
-    const _n103 = _n102.firstChild;
-    const _n104 = _n103.firstChild;
+    const _n103 = _n102.nextSibling;
+    const _n104 = _n103.nextSibling;
     const _n105 = _n104.firstChild;
-    const _n106 = _n104.nextSibling;
-    const _n107 = _n102.nextSibling;
-    const _n108 = _n107.firstChild;
-    const _n109 = _n108.firstChild;
-    const _n110 = _n108.nextSibling;
-    const _n111 = _n107.nextSibling;
-    const _n112 = _n111.firstChild;
-    const _n113 = _n112.nextSibling;
-    const _n114 = _n111.nextSibling;
-    const _n115 = _n114.firstChild;
-    const _n116 = _n115.nextSibling;
-    const _n117 = _n116.nextSibling;
-    const _n118 = _n87.nextSibling;
-    const _n119 = _n118.firstChild;
-    const _n120 = _n119.firstChild;
-    const _n121 = _n120.nextSibling;
+    const _n106 = _n105.firstChild;
+    const _n107 = _n106.firstChild;
+    const _n108 = _n106.nextSibling;
+    const _n109 = _n104.nextSibling;
+    const _n110 = _n109.firstChild;
+    const _n111 = _n110.firstChild;
+    const _n112 = _n110.nextSibling;
+    const _n113 = _n109.nextSibling;
+    const _n114 = _n113.firstChild;
+    const _n115 = _n114.nextSibling;
+    const _n116 = _n113.nextSibling;
+    const _n117 = _n116.firstChild;
+    const _n118 = _n117.nextSibling;
+    const _n119 = _n118.nextSibling;
+    const _n120 = _n89.nextSibling;
+    const _n121 = _n120.firstChild;
     const _n122 = _n121.firstChild;
+    const _n123 = _n122.nextSibling;
+    const _n124 = _n123.firstChild;
     this._t0 = _n41;
     this._dt0 = "";
     _n41.data = "";
-    this._t1 = _n64;
-    this._dt1 = "Submit";
-    this._t2 = _n72;
-    this._dt2 = "Tap anything to leave feedback.";
-    this._t3 = _n81;
-    this._dt3 = "Thank you! Tap another item to comment.";
-    this._t4 = _n122;
-    this._dt4 = "Feedback";
-    this._a0 = _n62;
+    this._t1 = _n58;
+    this._dt1 = "";
+    _n58.data = "";
+    this._t2 = _n66;
+    this._dt2 = "Submit";
+    this._t3 = _n74;
+    this._dt3 = "Tap anything to leave feedback.";
+    this._t4 = _n83;
+    this._dt4 = "Thank you! Tap another item to comment.";
+    this._t5 = _n124;
+    this._dt5 = "Feedback";
+    this._a0 = _n64;
     this._da0 = "Submit";
     this.slots = _EMPTY;
     this.nodes = {
@@ -1578,29 +1603,30 @@ class _H_TapToReport {
       "figureText": _n54,
       "sourceText": _n55,
       "captionPin": _n56,
-      "footer": _n57,
-      "cancel": _n58,
-      "cancelInput": _n59,
-      "cancelText": _n60,
-      "send": _n61,
-      "sendInput": _n62,
-      "sendText": _n63,
-      "againLayer": _n65,
-      "againButton": _n66,
-      "promptSpot": _n67,
-      "cue": _n74,
-      "cursorIcon": _n69,
-      "arrow": _n70,
-      "cueText": _n71,
-      "exit": _n73,
-      "exitInput": _n74,
-      "exitMark": _n75,
-      "thanksSpot": _n76,
-      "idleHost": _n85,
-      "corner": _n118,
-      "trigger": _n119,
-      "glider": _n120,
-      "labelText": _n121,
+      "errorNote": _n57,
+      "footer": _n59,
+      "cancel": _n60,
+      "cancelInput": _n61,
+      "cancelText": _n62,
+      "send": _n63,
+      "sendInput": _n64,
+      "sendText": _n65,
+      "againLayer": _n67,
+      "againButton": _n68,
+      "promptSpot": _n69,
+      "cue": _n76,
+      "cursorIcon": _n71,
+      "arrow": _n72,
+      "cueText": _n73,
+      "exit": _n75,
+      "exitInput": _n76,
+      "exitMark": _n77,
+      "thanksSpot": _n78,
+      "idleHost": _n87,
+      "corner": _n120,
+      "trigger": _n121,
+      "glider": _n122,
+      "labelText": _n123,
     };
     this._vb0 = false;
     this._vb1 = false;
@@ -1626,15 +1652,18 @@ class _H_TapToReport {
   set_dismissed(v) {
     const _b = Boolean(v); if (_b !== this._vb3) { this._vb3 = _b; this.root.classList.toggle("v-dismissed", _b); }
   }
+  set_errorMessage(v) {
+    const _s1 = v == null ? "" : String(v); if (_s1 !== this._dt1) { this._dt1 = _s1; this._t1.data = _s1; }
+  }
   set_exited(v) {
     const _b = Boolean(v); if (_b !== this._vb4) { this._vb4 = _b; this.root.classList.toggle("v-exited", _b); }
   }
   set_label(v) {
-    const _s4 = v == null ? "Feedback" : String(v); if (_s4 !== this._dt4) { this._dt4 = _s4; this._t4.data = _s4; }
+    const _s5 = v == null ? "Feedback" : String(v); if (_s5 !== this._dt5) { this._dt5 = _s5; this._t5.data = _s5; }
   }
   set_message(v) {
-    const _s2 = v == null ? "Tap anything to leave feedback." : String(v); if (_s2 !== this._dt2) { this._dt2 = _s2; this._t2.data = _s2; }
-    const _s3 = v == null ? "Thank you! Tap another item to comment." : String(v); if (_s3 !== this._dt3) { this._dt3 = _s3; this._t3.data = _s3; }
+    const _s3 = v == null ? "Tap anything to leave feedback." : String(v); if (_s3 !== this._dt3) { this._dt3 = _s3; this._t3.data = _s3; }
+    const _s4 = v == null ? "Thank you! Tap another item to comment." : String(v); if (_s4 !== this._dt4) { this._dt4 = _s4; this._t4.data = _s4; }
   }
   set_promptHidden(v) {
     const _b = Boolean(v); if (_b !== this._vb1) { this._vb1 = _b; this.root.classList.toggle("v-promptHidden", _b); }
@@ -1649,7 +1678,7 @@ class _H_TapToReport {
     const _b = Boolean(v); if (_b !== this._vb0) { this._vb0 = _b; this.root.classList.toggle("v-started", _b); }
   }
   set_submitLabel(v) {
-    const _s1 = v == null ? "Submit" : String(v); if (_s1 !== this._dt1) { this._dt1 = _s1; this._t1.data = _s1; }
+    const _s2 = v == null ? "Submit" : String(v); if (_s2 !== this._dt2) { this._dt2 = _s2; this._t2.data = _s2; }
     const _sa0 = v == null ? null : String(v); if (_sa0 !== this._da0) { this._da0 = _sa0; if (_sa0 === null) this._a0.removeAttribute("aria-label"); else this._a0.setAttribute("aria-label", _sa0); }
   }
   update(next) {
@@ -1668,10 +1697,11 @@ class _H_TapToReport {
     if (next.startFocused !== undefined) { const _b = Boolean(next.startFocused); if (_b !== this._vb5) { this._vb5 = _b; this.root.classList.toggle("v-startFocused", _b); } }
     if (next.againFocused !== undefined) { const _b = Boolean(next.againFocused); if (_b !== this._vb6) { this._vb6 = _b; this.root.classList.toggle("v-againFocused", _b); } }
     if (next.comment !== undefined) { const _s = next.comment === null ? "" : String(next.comment); if (_s !== this._dt0) { this._dt0 = _s; this._t0.data = _s; } }
-    if (next.submitLabel !== undefined) { const _s = next.submitLabel === null ? "Submit" : String(next.submitLabel); if (_s !== this._dt1) { this._dt1 = _s; this._t1.data = _s; } }
-    if (next.message !== undefined) { const _s = next.message === null ? "Tap anything to leave feedback." : String(next.message); if (_s !== this._dt2) { this._dt2 = _s; this._t2.data = _s; } }
-    if (next.message !== undefined) { const _s = next.message === null ? "Thank you! Tap another item to comment." : String(next.message); if (_s !== this._dt3) { this._dt3 = _s; this._t3.data = _s; } }
-    if (next.label !== undefined) { const _s = next.label === null ? "Feedback" : String(next.label); if (_s !== this._dt4) { this._dt4 = _s; this._t4.data = _s; } }
+    if (next.errorMessage !== undefined) { const _s = next.errorMessage === null ? "" : String(next.errorMessage); if (_s !== this._dt1) { this._dt1 = _s; this._t1.data = _s; } }
+    if (next.submitLabel !== undefined) { const _s = next.submitLabel === null ? "Submit" : String(next.submitLabel); if (_s !== this._dt2) { this._dt2 = _s; this._t2.data = _s; } }
+    if (next.message !== undefined) { const _s = next.message === null ? "Tap anything to leave feedback." : String(next.message); if (_s !== this._dt3) { this._dt3 = _s; this._t3.data = _s; } }
+    if (next.message !== undefined) { const _s = next.message === null ? "Thank you! Tap another item to comment." : String(next.message); if (_s !== this._dt4) { this._dt4 = _s; this._t4.data = _s; } }
+    if (next.label !== undefined) { const _s = next.label === null ? "Feedback" : String(next.label); if (_s !== this._dt5) { this._dt5 = _s; this._t5.data = _s; } }
     if (next.submitLabel !== undefined) { const _s = next.submitLabel === null ? null : String(next.submitLabel); if (_s !== this._da0) { this._da0 = _s; if (_s === null) this._a0.removeAttribute("aria-label"); else this._a0.setAttribute("aria-label", _s); } }
   }
   destroy() {

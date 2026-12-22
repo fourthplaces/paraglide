@@ -6,7 +6,6 @@ import {
 } from './overlay.gen.ts';
 
 function cueMessageFor(state: OverlayFlowState, data: OverlayFlowData): string {
-  if (data.lastError) return data.lastError;
   if (state.state === 'confirming') {
     return data.devMode
       ? 'Edit sent'
@@ -21,7 +20,8 @@ export const overlayPure = defineOverlayPure({
       openClicked(_state, _ev, next, data) {
         data.lastError = '';
         if (data.strict) {
-          return next.composing({ spot: null, comment: '' });
+          data.draftSeq += 1;
+          return next.composing({ draftSeq: data.draftSeq, spot: null, comment: '' });
         }
         return next.tapping();
       },
@@ -29,13 +29,32 @@ export const overlayPure = defineOverlayPure({
     tapping: {
       spotTapped(_state, ev, next, data) {
         data.lastError = '';
-        return next.composing({ spot: data.strict ? null : ev.spot, comment: '' });
+        data.draftSeq += 1;
+        return next.composing({
+          draftSeq: data.draftSeq,
+          spot: data.strict ? null : ev.spot,
+          comment: '',
+        });
       },
     },
     composing: {
+      commentEdited(state, ev, next, data) {
+        data.lastError = '';
+        // Rotate draftSeq only when comment text actually changes so retries reuse the same key.
+        const nextSeq = ev.value !== state.comment ? (data.draftSeq += 1, data.draftSeq) : state.draftSeq;
+        return next.composing({
+          draftSeq: nextSeq,
+          spot: state.spot,
+          comment: ev.value,
+        });
+      },
       submitClicked(state, _ev, next, data) {
         data.lastError = '';
-        return next.submitting({ spot: state.spot, comment: state.comment });
+        return next.submitting({
+          draftSeq: state.draftSeq,
+          spot: state.spot,
+          comment: state.comment,
+        });
       },
     },
     submitting: {
@@ -46,14 +65,20 @@ export const overlayPure = defineOverlayPure({
       },
       'sendFeedback.fail'(state, ev, next, data) {
         data.lastError = ev.message;
-        return next.composing({ spot: state.spot, comment: state.comment });
+        // Preserve exact draftSeq + spot + comment so clicking Send again is idempotent!
+        return next.composing({
+          draftSeq: state.draftSeq,
+          spot: state.spot,
+          comment: state.comment,
+        });
       },
     },
     confirming: {
       openClicked(_state, _ev, next, data) {
         data.lastError = '';
         if (data.strict) {
-          return next.composing({ spot: null, comment: '' });
+          data.draftSeq += 1;
+          return next.composing({ draftSeq: data.draftSeq, spot: null, comment: '' });
         }
         return next.tapping();
       },
@@ -74,6 +99,12 @@ export const overlayPure = defineOverlayPure({
           after.flowData.submittedCount === before.flowData.submittedCount + 1
         );
       },
+      'active draft always carries positive draftSeq'(_before, after, _ev) {
+        if (after.flow.state === 'composing' || after.flow.state === 'submitting') {
+          return after.flow.draftSeq > 0;
+        }
+        return true;
+      },
     },
   },
   views: {
@@ -85,6 +116,7 @@ export const overlayPure = defineOverlayPure({
       const isConfirming = state.state === 'confirming';
       const comment = (state.state === 'composing' || state.state === 'submitting') ? state.comment : '';
       const canSubmit = state.state === 'composing' && comment.trim().length > 0;
+      const hasError = isComposing && data.lastError.length > 0;
 
       return {
         isIdle,
@@ -101,8 +133,9 @@ export const overlayPure = defineOverlayPure({
         hideSpots: true,
         requireComment: true,
         canSubmit,
-        submittedCount: data.submittedCount,
+        hasError,
         errorMessage: data.lastError,
+        submittedCount: data.submittedCount,
       };
     },
   },

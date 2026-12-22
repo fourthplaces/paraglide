@@ -26,7 +26,14 @@
 ## Verification Commands
 
 ```bash
-dotwork verify pc/paraglide.pc --json
+for f in pc/*.pc; do dotwork verify "$f" --json; done
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
+npm test
+machine check --dir packages/overlay/src/machine machines/overlay.machine
+rail check paraglide.rail --host-schema hosts/paraglide.schema.json --workspace . \
+  --ui manifests/runtime.ui.manifest.v1.json --ui manifests/paraglide.ui.manifest.v1.json --ui manifests/surfaces.ui.manifest.v1.json \
+  --machine manifests/overlay.machine.manifest.v1.json \
+  --binding packages/overlay/src/mounts/OverlayRoot.dom.binding.evidence.v1.json \
+  --require-binding-evidence --expected-pcm mounts/overlay.pcm --require-output-provenance
 ```

@@ -50,6 +50,16 @@
           },
           "required": true
         },
+        "errorMessage": {
+          "kind": "prop"
+        },
+        "hasError": {
+          "kind": "variant",
+          "states": [
+            "false",
+            "true"
+          ]
+        },
         "requireComment": {
           "kind": "variant",
           "states": [
@@ -126,5 +136,5 @@
   },
   "producer": "dotwork",
   "schema": "ui.manifest.v1",
-  "source_digest": "fnv1a64:c5ece0accf7ea6fc"
+  "source_digest": "fnv1a64:3c753a17894dfa7a"
 }

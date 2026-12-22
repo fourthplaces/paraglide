@@ -1,7 +1,6 @@
 base_branch = "main"
 max_open_prs = 5
 max_fix_passes = 2
-default_agent = "agy"
 pr_label = "devloop"
 
 protected_paths = [
@@ -9,6 +8,21 @@ protected_paths = [
   "machines/overlay.machine",
   "contracts/",
 ]
+
+[routing]
+default = ["agy:gemini-4-neon-high", "claude:opus"]
+ui      = ["claude:opus", "agy:gemini-4-neon-high"]
+review  = ["agy:gemini-4-neon-high", "claude:opus"]
+triage  = ["agy:gemini-4-neon-high", "claude:opus"]
+
+[triage]
+charter = ".fractal/PROJECT.md"
+use_cases = ".fractal/USE-CASES.md"
+
+[runtime]
+start = "npm --prefix examples/demo-app run dev -- --port {port} --strictPort"
+url = "http://127.0.0.1:{port}/"
+ready_timeout_secs = 25
 
 verify = [
   "cargo test --workspace",

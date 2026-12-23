@@ -43,6 +43,16 @@ const COMPILED_SHADOW_CSS = [
   runtimeCss,
 ].join('\n');
 
+let cachedShadowSheet = null;
+function getShadowStyleSheet() {
+  if (!cachedShadowSheet && typeof CSSStyleSheet !== 'undefined') {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(COMPILED_SHADOW_CSS);
+    cachedShadowSheet = sheet;
+  }
+  return cachedShadowSheet;
+}
+
 function rectsOverlap(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }
@@ -219,9 +229,10 @@ export class ParaglideChannelElement extends HTMLElement {
     if (this._ctx) return;
 
     this._shadow.replaceChildren();
-    const style = document.createElement('style');
-    style.textContent = COMPILED_SHADOW_CSS;
-    this._shadow.appendChild(style);
+    const sheet = getShadowStyleSheet();
+    if (sheet && 'adoptedStyleSheets' in this._shadow) {
+      this._shadow.adoptedStyleSheets = [sheet];
+    }
 
     const rootHandle = createOverlayRoot();
     this._shadow.appendChild(rootHandle.root);
@@ -596,13 +607,29 @@ export function mountParaglide(options = {}) {
   };
 
   applyOptions(options);
-  if (!el.isConnected) {
-    document.body.appendChild(el);
+  const attach = () => {
+    if (!el.isConnected) {
+      document.body.appendChild(el);
+    }
+  };
+  let cancelled = false;
+  if (options.probeHealth && typeof fetch === 'function') {
+    const base = String(options.endpoint || '/__paraglide').replace(/\/$/, '');
+    fetch(`${base}/healthz`, { method: 'GET', credentials: 'same-origin' })
+      .then((res) => {
+        if (!cancelled && res.ok) attach();
+      })
+      .catch(() => {
+        // Fail closed: keep feedback channel unmounted when endpoint is not enabled.
+      });
+  } else {
+    attach();
   }
   return {
     element: el,
     update: applyOptions,
     unmount: () => {
+      cancelled = true;
       if (el.isConnected) el.remove();
     },
   };

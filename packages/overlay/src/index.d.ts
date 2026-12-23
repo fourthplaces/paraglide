@@ -7,6 +7,7 @@ export interface ParaglideMountOptions {
   readonly privacy?: 'standard' | 'strict';
   readonly authToken?: string;
   readonly getAuthToken?: () => string | Promise<string>;
+  readonly probeHealth?: boolean;
 }
 
 export interface ParaglideMountHandle {

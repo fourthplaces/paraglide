@@ -1,21 +1,23 @@
 {
   "name": "@fourthplaces/paraglide",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
+  "files": [
+    "dist",
+    "src/pc"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
   "exports": {
     ".": {
-      "types": "./src/index.d.ts",
-      "default": "./src/index.js"
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
     },
     "./vite": {
-      "types": "./src/vite.d.ts",
-      "default": "./src/vite.js"
+      "types": "./dist/vite.d.ts",
+      "default": "./dist/vite.js"
     },
     "./pc/*": "./src/pc/*"
-  },
-  "dependencies": {
-    "@dotwork/pc-dom": "file:../../../dotwork/libs/pc-dom",
-    "@fourthplaces/machine-runtime": "file:../../../tinkertank/libs/runtime"
   }
 }

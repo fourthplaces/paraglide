@@ -8,7 +8,7 @@ description = "Framework-free visual feedback channel and Honeycomb-coordinated 
 [dependencies]
 axum = "0.8"
 clap = { version = "4", features = ["derive", "env"] }
-fault = { git = "https://github.com/fourthplaces/shared.git", rev = "9ceab9b10da67d9a7a66613ebfcdcf712cd04fbc" }
+fault = { git = "https://github.com/fourthplaces/shared.git", rev = "fdb7bd39c64b0b2750d3f6366007d291326de629" }
 hex = "0.4"
 honeycomb-core = { path = "../../../honeycomb/crates/honeycomb-core" }
 honeycomb-store-sqlite = { path = "../../../honeycomb/crates/honeycomb-store-sqlite" }

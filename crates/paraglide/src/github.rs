@@ -308,25 +308,48 @@ pub trait GitHubTransport: Send + Sync {
     fn create_draft_pr(&self, req: &CreateDraftPrRequest) -> Result<GitHubPrRef, GitHubError>;
 }
 
-/// Real GitHub transport: uses `GITHUB_TOKEN`/`GH_TOKEN` over HTTPS (`api.github.com`) if set,
-/// otherwise falls back cleanly to authenticated `gh api` on developer workstations / Mac Studio.
-#[derive(Debug, Clone, Default)]
+/// Real GitHub transport: invokes `gh api` with bounded capture, passing `GH_TOKEN` if an
+/// explicit token is configured on the transport.
+#[derive(Clone, Default)]
 pub struct LiveGitHubTransport {
     pub token: Option<String>,
+}
+
+impl std::fmt::Debug for LiveGitHubTransport {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("LiveGitHubTransport")
+            .field("token", &if self.token.is_some() { "<set>" } else { "<none>" })
+            .finish()
+    }
 }
 
 fn kill_process_group(pid: u32, child: &mut std::process::Child) {
     #[cfg(unix)]
     {
-        let _ = std::process::Command::new("kill")
+        if let Ok(mut k) = std::process::Command::new("kill")
             .args(["-KILL", &format!("-{pid}")])
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
-            .status();
+            .spawn()
+        {
+            let wait_until = Instant::now() + Duration::from_millis(500);
+            while Instant::now() < wait_until {
+                if !matches!(k.try_wait(), Ok(None)) {
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+        }
     }
     let _ = child.kill();
-    let _ = child.wait();
+    let reap_until = Instant::now() + Duration::from_millis(500);
+    while Instant::now() < reap_until {
+        if !matches!(child.try_wait(), Ok(None)) {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
 }
 
 fn run_bounded_json_command(
@@ -413,7 +436,6 @@ fn run_bounded_json_command(
         }
     };
 
-    let mut drain_timed_out = false;
     let recv_bounded = |rx: std::sync::mpsc::Receiver<fault::CapturedStream>,
                         head: usize,
                         tail: usize|
@@ -435,14 +457,15 @@ fn run_bounded_json_command(
     let (stdout_cap, out_to) = recv_bounded(out_rx, 256 * 1024, 768 * 1024);
     let (stderr_cap, err_to) = recv_bounded(err_rx, 16 * 1024, 112 * 1024);
     if out_to || err_to {
-        drain_timed_out = true;
         kill_process_group(pid, &mut child);
     }
 
     if !status.success() {
         return Err(classify_gh_nonzero(status.code(), stdout_cap, stderr_cap));
     }
-    if drain_timed_out || matches!(stdout_cap.end(), fault::CaptureEnd::DrainDeadline) {
+    // Only fail with DeadlineExceeded when stdout itself missed EOF — never throw away a complete
+    // successful POST response solely because a lingering stderr pipe hit the grace window!
+    if out_to || matches!(stdout_cap.end(), fault::CaptureEnd::DrainDeadline) {
         let ev_ref = store_local_gh_evidence(stdout_cap, stderr_cap, status.code(), None);
         return Err(GitHubError::Fault {
             fault: fault::Fault::new(fault::Code::DeadlineExceeded, fault::Basis::Runtime),
@@ -495,9 +518,16 @@ impl LiveGitHubTransport {
         Ok((owner, name))
     }
 
-    fn run_gh_json(args: &[&str], stdin_json: Option<&str>) -> Result<serde_json::Value, GitHubError> {
+    fn run_gh_json(
+        &self,
+        args: &[&str],
+        stdin_json: Option<&str>,
+    ) -> Result<serde_json::Value, GitHubError> {
         let mut cmd = std::process::Command::new("gh");
         cmd.args(args);
+        if let Some(tok) = self.token.as_deref() {
+            cmd.env("GH_TOKEN", tok);
+        }
         run_bounded_json_command(cmd, stdin_json, Duration::from_secs(60))
     }
 }
@@ -512,7 +542,7 @@ impl GitHubTransport for LiveGitHubTransport {
         let q = format!("repo:{owner}/{name} is:issue \"{marker}\"");
         let encoded_q = urlencoding_minimal(&q);
         let endpoint = format!("search/issues?q={encoded_q}&per_page=5");
-        let val = Self::run_gh_json(&["api", &endpoint], None)?;
+        let val = self.run_gh_json(&["api", &endpoint], None)?;
         let items = val
             .get("items")
             .and_then(|v| v.as_array())
@@ -552,14 +582,20 @@ impl GitHubTransport for LiveGitHubTransport {
             "body": req.body,
             "labels": req.labels,
         });
-        let val = Self::run_gh_json(
+        let val = self.run_gh_json(
             &["api", "-X", "POST", &endpoint, "--input", "-"],
             Some(&payload.to_string()),
         )?;
-        let number = val
-            .get("number")
-            .and_then(|v| v.as_u64())
-            .ok_or_else(|| GitHubError::Transport("missing issue number in GitHub response".into()))?;
+        let number = val.get("number").and_then(|v| v.as_u64()).ok_or_else(|| {
+            GitHubError::Fault {
+                fault: fault::Fault::new(
+                    fault::Code::ProtocolInvalid,
+                    fault::Basis::StructuredProtocol,
+                ),
+                status: None,
+                evidence: None,
+            }
+        })?;
         let url = val
             .get("html_url")
             .and_then(|v| v.as_str())
@@ -583,14 +619,20 @@ impl GitHubTransport for LiveGitHubTransport {
             "base": req.base,
             "draft": true,
         });
-        let val = Self::run_gh_json(
+        let val = self.run_gh_json(
             &["api", "-X", "POST", &endpoint, "--input", "-"],
             Some(&payload.to_string()),
         )?;
-        let number = val
-            .get("number")
-            .and_then(|v| v.as_u64())
-            .ok_or_else(|| GitHubError::Transport("missing PR number in GitHub response".into()))?;
+        let number = val.get("number").and_then(|v| v.as_u64()).ok_or_else(|| {
+            GitHubError::Fault {
+                fault: fault::Fault::new(
+                    fault::Code::ProtocolInvalid,
+                    fault::Basis::StructuredProtocol,
+                ),
+                status: None,
+                evidence: None,
+            }
+        })?;
         let url = val
             .get("html_url")
             .and_then(|v| v.as_str())
@@ -730,15 +772,21 @@ pub fn reconcile_pending_github_issues(
     Ok(synced)
 }
 
-/// Checks whether `gh` CLI is available and authenticated on this machine.
+/// Checks whether `gh` CLI is available and authenticated on this machine (bounded at 10s).
 pub async fn check_gh_ready() -> bool {
-    Command::new("gh")
-        .args(["auth", "status"])
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .status()
-        .await
-        .is_ok_and(|s| s.success())
+    tokio::time::timeout(
+        Duration::from_secs(10),
+        Command::new("gh")
+            .args(["auth", "status"])
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .kill_on_drop(true)
+            .status(),
+    )
+    .await
+    .ok()
+    .and_then(Result::ok)
+    .is_some_and(|s| s.success())
 }
 
 fn now_secs() -> u64 {
@@ -746,6 +794,155 @@ fn now_secs() -> u64 {
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0)
+}
+
+struct PendingReconcileWork {
+    case_id: String,
+    repo: String,
+    marker: String,
+    req: CreateIssueRequest,
+}
+
+/// Snapshot pending GitHub issue work under a brief lock, perform network I/O strictly OUTSIDE
+/// the store mutex, enforce [`fault::ReplaySafety::NeedsReconciliation`] on ambiguous POSTs so
+/// duplicate GitHub issues are never blindly created, and isolate per-case failures so one bad
+/// case cannot starve the rest of the outbox.
+fn reconcile_batch_unlocked(
+    store: &Arc<Mutex<ParaglideStore>>,
+    transport: &dyn GitHubTransport,
+    repo_override: Option<&str>,
+    parked_reconcile: &mut std::collections::BTreeSet<String>,
+) -> Result<Vec<GitHubIssueRef>, GitHubError> {
+    let work_items: Vec<PendingReconcileWork> = {
+        let guard = store.lock().unwrap_or_else(|e| e.into_inner());
+        let pending = guard.pending_github_issue_creates()?;
+        let mut items = Vec::new();
+        for intent in pending {
+            if parked_reconcile.contains(&intent.case_id) {
+                continue;
+            }
+            let Some(bundle) = guard.get_case_bundle(&intent.case_id)? else {
+                continue;
+            };
+            let repo = repo_override
+                .filter(|r| !r.trim().is_empty())
+                .unwrap_or(bundle.case.target_repo.as_str());
+            if repo == "local/dev" || !repo.contains('/') {
+                continue;
+            }
+            let Some(first_sub) = bundle.submissions.first() else {
+                continue;
+            };
+            let target_summary = first_sub.capture.targets.first().map(|t| {
+                let parts: Vec<&str> = [
+                    t.src_hint.as_deref(),
+                    t.pc_id.as_deref(),
+                    t.selector.as_deref(),
+                ]
+                .into_iter()
+                .flatten()
+                .collect();
+                parts.join(" · ")
+            });
+            let req = format_issue_payload(
+                &bundle.case,
+                repo,
+                first_sub,
+                target_summary.as_deref().filter(|s| !s.is_empty()),
+            );
+            items.push(PendingReconcileWork {
+                case_id: bundle.case.case_id,
+                repo: repo.to_string(),
+                marker: intent.marker,
+                req,
+            });
+        }
+        items
+    };
+
+    let mut synced = Vec::new();
+    for item in work_items {
+        let existing = match transport.find_issue_by_marker(&item.repo, &item.marker) {
+            Ok(found) => found,
+            Err(err) => {
+                let f = err.to_fault();
+                let desc = f.descriptor();
+                eprintln!(
+                    "paraglide github: lookup error for case `{}` [{}]: {err}",
+                    item.case_id,
+                    f.code.as_str()
+                );
+                // Dependency-wide setup/auth/rate-limit stops abort this tick; per-case errors
+                // skip only this item so other pending intents keep moving.
+                if matches!(desc.lasts, fault::Lasts::UntilFixed | fault::Lasts::ForRetryAfter) {
+                    break;
+                }
+                continue;
+            }
+        };
+
+        let issue = match existing {
+            Some(found) => found,
+            None => match transport.create_issue(&item.req) {
+                Ok(created) => created,
+                Err(err) => {
+                    let f = err.to_fault();
+                    let decision = fault::decide_next(
+                        f,
+                        fault::RecoveryInput {
+                            replay_safety: fault::ReplaySafety::NeedsReconciliation,
+                            has_next_eligible_target: false,
+                            remaining_backoff_budget_ms: 0,
+                            default_backoff_ms: 10_000,
+                            same_target_retries_left: 0,
+                            policy: fault::RecoveryPolicy::operator_managed(),
+                        },
+                    );
+                    eprintln!(
+                        "paraglide github: create_issue error for case `{}` [{}] ({decision:?}): {err}",
+                        item.case_id,
+                        f.code.as_str()
+                    );
+                    // Fail closed against duplicate issue creation when a POST may have committed.
+                    if matches!(
+                        decision,
+                        fault::NextAction::ParkForOperator {
+                            stop: fault::ChainStop::UnsafeToReplay
+                        }
+                    ) && !matches!(
+                        f.code,
+                        fault::Code::InputRejected
+                            | fault::Code::LaunchMissing
+                            | fault::Code::AuthMissing
+                            | fault::Code::AuthRejected
+                            | fault::Code::AccessDenied
+                    ) {
+                        parked_reconcile.insert(item.case_id.clone());
+                    }
+                    if matches!(
+                        f.descriptor().lasts,
+                        fault::Lasts::UntilFixed | fault::Lasts::ForRetryAfter
+                    ) {
+                        break;
+                    }
+                    continue;
+                }
+            },
+        };
+
+        let mut guard = store.lock().unwrap_or_else(|e| e.into_inner());
+        if let Err(err) = guard.reconcile_github_issue(&item.case_id, issue.clone(), now_secs()) {
+            // Issue was already created remotely; park to prevent duplicate POST on retry.
+            parked_reconcile.insert(item.case_id.clone());
+            eprintln!(
+                "paraglide github: failed to persist created issue {}#{} for `{}` (parked for reconciliation): {err}",
+                issue.repo, issue.number, item.case_id
+            );
+            continue;
+        }
+        synced.push(issue);
+    }
+    Ok(synced)
 }
 
 /// Background loop reconciling pending Honeycomb outbox items to real GitHub Issues.
@@ -756,17 +953,19 @@ pub fn spawn_github_reconciler(
     repo_override: Option<String>,
 ) {
     tokio::spawn(async move {
+        let parked = Arc::new(Mutex::new(std::collections::BTreeSet::<String>::new()));
         loop {
             let store_clone = store.clone();
             let transport_clone = transport.clone();
             let override_clone = repo_override.clone();
+            let parked_clone = parked.clone();
             let res = tokio::task::spawn_blocking(move || {
-                let mut guard = store_clone.lock().expect("store lock");
-                reconcile_pending_github_issues(
-                    &mut guard,
+                let mut parked_guard = parked_clone.lock().unwrap_or_else(|e| e.into_inner());
+                reconcile_batch_unlocked(
+                    &store_clone,
                     transport_clone.as_ref(),
                     override_clone.as_deref(),
-                    now_secs(),
+                    &mut parked_guard,
                 )
             })
             .await;

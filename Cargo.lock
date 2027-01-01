@@ -308,7 +308,7 @@ checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 [[package]]
 name = "fault"
 version = "0.1.0"
-source = "git+https://github.com/fourthplaces/shared.git?rev=9ceab9b10da67d9a7a66613ebfcdcf712cd04fbc#9ceab9b10da67d9a7a66613ebfcdcf712cd04fbc"
+source = "git+https://github.com/fourthplaces/shared.git?rev=fdb7bd39c64b0b2750d3f6366007d291326de629#fdb7bd39c64b0b2750d3f6366007d291326de629"
 dependencies = [
  "serde",
 ]

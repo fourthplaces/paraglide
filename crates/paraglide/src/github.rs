@@ -26,9 +26,64 @@ use crate::store::{ParaglideStore, StoreError};
 
 static GH_EVIDENCE_SEQ: AtomicU64 = AtomicU64::new(1);
 
+fn gh_evidence_process_tag() -> &'static str {
+    static TAG: OnceLock<String> = OnceLock::new();
+    TAG.get_or_init(|| {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos() as u64)
+            .unwrap_or(0);
+        format!("{:x}_{:x}", std::process::id(), nanos & 0xffff_ffff)
+    })
+}
+
 fn gh_evidence_ring() -> &'static Mutex<VecDeque<fault::Evidence>> {
     static RING: OnceLock<Mutex<VecDeque<fault::Evidence>>> = OnceLock::new();
     RING.get_or_init(|| Mutex::new(VecDeque::with_capacity(64)))
+}
+
+fn scrub_github_secrets(raw: &[u8]) -> Vec<u8> {
+    let text = String::from_utf8_lossy(raw);
+    let mut out = String::with_capacity(text.len());
+    let bytes = text.as_bytes();
+    let mut i = 0;
+    const PREFIXES: &[&str] = &[
+        "github_pat_",
+        "ghp_",
+        "gho_",
+        "ghs_",
+        "ghu_",
+        "ghr_",
+    ];
+    while i < bytes.len() {
+        let rest = &text[i..];
+        if let Some(prefix) = PREFIXES.iter().copied().find(|p| rest.starts_with(p)) {
+            let mut end = i + prefix.len();
+            while end < bytes.len()
+                && (bytes[end].is_ascii_alphanumeric() || bytes[end] == b'_')
+            {
+                end += 1;
+            }
+            out.push_str("[REDACTED_TOKEN]");
+            i = end;
+        } else if rest
+            .get(..7)
+            .is_some_and(|h| h.eq_ignore_ascii_case("bearer "))
+        {
+            out.push_str("Bearer [REDACTED_TOKEN]");
+            let mut end = i + 7;
+            while end < bytes.len() && !bytes[end].is_ascii_whitespace() {
+                end += 1;
+            }
+            i = end;
+        } else if let Some(ch) = rest.chars().next() {
+            out.push(ch);
+            i += ch.len_utf8();
+        } else {
+            break;
+        }
+    }
+    out.into_bytes()
 }
 
 fn store_local_gh_evidence(
@@ -38,9 +93,18 @@ fn store_local_gh_evidence(
     os_error: Option<i32>,
 ) -> fault::EvidenceRef {
     let seq = GH_EVIDENCE_SEQ.fetch_add(1, Ordering::Relaxed);
-    let reference = fault::EvidenceRef::new(format!("pg_gh_{seq}"))
+    let reference = fault::EvidenceRef::new(format!("pg_gh_{}_{seq}", gh_evidence_process_tag()))
         .unwrap_or_else(|| unreachable!());
-    let ev = fault::Evidence::process(reference.clone(), stdout, stderr, exit_code, os_error, None);
+    let clean_stdout = stdout.map_bytes_preserving_meta(scrub_github_secrets);
+    let clean_stderr = stderr.map_bytes_preserving_meta(scrub_github_secrets);
+    let ev = fault::Evidence::process(
+        reference.clone(),
+        clean_stdout,
+        clean_stderr,
+        exit_code,
+        os_error,
+        None,
+    );
     if let Ok(mut ring) = gh_evidence_ring().lock() {
         if ring.len() >= 64 {
             ring.pop_front();
@@ -251,6 +315,167 @@ pub struct LiveGitHubTransport {
     pub token: Option<String>,
 }
 
+fn kill_process_group(pid: u32, child: &mut std::process::Child) {
+    #[cfg(unix)]
+    {
+        let _ = std::process::Command::new("kill")
+            .args(["-KILL", &format!("-{pid}")])
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status();
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
+fn run_bounded_json_command(
+    mut cmd: std::process::Command,
+    stdin_json: Option<&str>,
+    timeout: Duration,
+) -> Result<serde_json::Value, GitHubError> {
+    if stdin_json.is_some() {
+        cmd.stdin(std::process::Stdio::piped());
+    } else {
+        cmd.stdin(std::process::Stdio::null());
+    }
+    cmd.stdout(std::process::Stdio::piped());
+    cmd.stderr(std::process::Stdio::piped());
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        cmd.process_group(0);
+    }
+    let mut child = cmd.spawn().map_err(|e| {
+        let (fault, status) = fault::classify_spawn_error(&e);
+        GitHubError::Fault {
+            fault,
+            status,
+            evidence: None,
+        }
+    })?;
+    let pid = child.id();
+
+    // Drain stdout/stderr concurrently over bounded channels so `gh` cannot deadlock on full
+    // pipes AND any background descendant holding pipes open cannot hang past `deadline`.
+    let (out_tx, out_rx) = std::sync::mpsc::channel();
+    if let Some(out) = child.stdout.take() {
+        std::thread::spawn(move || {
+            let _ = out_tx.send(drain_pipe_capture(out, 256 * 1024, 768 * 1024));
+        });
+    } else {
+        drop(out_tx);
+    }
+    let (err_tx, err_rx) = std::sync::mpsc::channel();
+    if let Some(err) = child.stderr.take() {
+        std::thread::spawn(move || {
+            let _ = err_tx.send(drain_pipe_capture(err, 16 * 1024, 112 * 1024));
+        });
+    } else {
+        drop(err_tx);
+    }
+    if let Some(body) = stdin_json {
+        let bytes = body.as_bytes().to_vec();
+        if let Some(mut stdin) = child.stdin.take() {
+            std::thread::spawn(move || {
+                use std::io::Write;
+                let _ = stdin.write_all(&bytes);
+            });
+        }
+    }
+
+    let deadline = Instant::now() + timeout;
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(st)) => break st,
+            Ok(None) => {
+                if Instant::now() >= deadline {
+                    kill_process_group(pid, &mut child);
+                    return Err(GitHubError::Fault {
+                        fault: fault::Fault::new(
+                            fault::Code::DeadlineExceeded,
+                            fault::Basis::Runtime,
+                        ),
+                        status: None,
+                        evidence: None,
+                    });
+                }
+                std::thread::sleep(Duration::from_millis(25));
+            }
+            Err(e) => {
+                kill_process_group(pid, &mut child);
+                return Err(GitHubError::Fault {
+                    fault: fault::Fault::new(fault::Code::ProcessFailed, fault::Basis::Runtime),
+                    status: e.raw_os_error().map(fault::StatusDetail::OsError),
+                    evidence: None,
+                });
+            }
+        }
+    };
+
+    let mut drain_timed_out = false;
+    let recv_bounded = |rx: std::sync::mpsc::Receiver<fault::CapturedStream>,
+                        head: usize,
+                        tail: usize|
+     -> (fault::CapturedStream, bool) {
+        let rem = deadline
+            .saturating_duration_since(Instant::now())
+            .min(Duration::from_secs(2));
+        match rx.recv_timeout(rem) {
+            Ok(cap) => (cap, false),
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                (fault::Capture::new(head, tail).finish(fault::CaptureEnd::DrainDeadline), true)
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+                (fault::Capture::new(head, tail).finish(fault::CaptureEnd::ReadFailed), false)
+            }
+        }
+    };
+
+    let (stdout_cap, out_to) = recv_bounded(out_rx, 256 * 1024, 768 * 1024);
+    let (stderr_cap, err_to) = recv_bounded(err_rx, 16 * 1024, 112 * 1024);
+    if out_to || err_to {
+        drain_timed_out = true;
+        kill_process_group(pid, &mut child);
+    }
+
+    if !status.success() {
+        return Err(classify_gh_nonzero(status.code(), stdout_cap, stderr_cap));
+    }
+    if drain_timed_out || matches!(stdout_cap.end(), fault::CaptureEnd::DrainDeadline) {
+        let ev_ref = store_local_gh_evidence(stdout_cap, stderr_cap, status.code(), None);
+        return Err(GitHubError::Fault {
+            fault: fault::Fault::new(fault::Code::DeadlineExceeded, fault::Basis::Runtime),
+            status: status.code().map(fault::StatusDetail::ExitCode),
+            evidence: Some(ev_ref),
+        });
+    }
+    let Some(exact_stdout) = stdout_cap.complete_bytes() else {
+        let code = match stdout_cap.end() {
+            fault::CaptureEnd::ReadFailed => fault::Code::ProcessFailed,
+            fault::CaptureEnd::DrainDeadline => fault::Code::DeadlineExceeded,
+            fault::CaptureEnd::Eof => fault::Code::OutputTooLarge,
+        };
+        let ev_ref = store_local_gh_evidence(stdout_cap, stderr_cap, status.code(), None);
+        return Err(GitHubError::Fault {
+            fault: fault::Fault::new(code, fault::Basis::Runtime),
+            status: status.code().map(fault::StatusDetail::ExitCode),
+            evidence: Some(ev_ref),
+        });
+    };
+    serde_json::from_slice(&exact_stdout).map_err(|_| {
+        let ev_ref = store_local_gh_evidence(stdout_cap, stderr_cap, status.code(), None);
+        GitHubError::Fault {
+            fault: fault::Fault::new(
+                fault::Code::ProtocolInvalid,
+                fault::Basis::StructuredProtocol,
+            ),
+            status: None,
+            evidence: Some(ev_ref),
+        }
+    })
+}
+
 impl LiveGitHubTransport {
     pub fn from_env() -> Self {
         let token = std::env::var("GITHUB_TOKEN")
@@ -273,97 +498,7 @@ impl LiveGitHubTransport {
     fn run_gh_json(args: &[&str], stdin_json: Option<&str>) -> Result<serde_json::Value, GitHubError> {
         let mut cmd = std::process::Command::new("gh");
         cmd.args(args);
-        if stdin_json.is_some() {
-            cmd.stdin(std::process::Stdio::piped());
-        } else {
-            cmd.stdin(std::process::Stdio::null());
-        }
-        cmd.stdout(std::process::Stdio::piped());
-        cmd.stderr(std::process::Stdio::piped());
-        let mut child = cmd.spawn().map_err(|e| {
-            let (fault, status) = fault::classify_spawn_error(&e);
-            GitHubError::Fault {
-                fault,
-                status,
-                evidence: None,
-            }
-        })?;
-        // Drain stdout/stderr concurrently while writing stdin so `gh` cannot deadlock on full pipes.
-        let out_handle = child
-            .stdout
-            .take()
-            .map(|out| std::thread::spawn(move || drain_pipe_capture(out, 256 * 1024, 768 * 1024)));
-        let err_handle = child
-            .stderr
-            .take()
-            .map(|err| std::thread::spawn(move || drain_pipe_capture(err, 16 * 1024, 112 * 1024)));
-        if let Some(body) = stdin_json {
-            let bytes = body.as_bytes().to_vec();
-            if let Some(mut stdin) = child.stdin.take() {
-                std::thread::spawn(move || {
-                    use std::io::Write;
-                    let _ = stdin.write_all(&bytes);
-                });
-            }
-        }
-        let deadline = Instant::now() + Duration::from_secs(60);
-        let status = loop {
-            match child.try_wait() {
-                Ok(Some(st)) => break st,
-                Ok(None) => {
-                    if Instant::now() >= deadline {
-                        let _ = child.kill();
-                        let _ = child.wait();
-                        return Err(GitHubError::Fault {
-                            fault: fault::Fault::new(
-                                fault::Code::DeadlineExceeded,
-                                fault::Basis::Runtime,
-                            ),
-                            status: None,
-                            evidence: None,
-                        });
-                    }
-                    std::thread::sleep(Duration::from_millis(25));
-                }
-                Err(e) => {
-                    let _ = child.kill();
-                    let _ = child.wait();
-                    return Err(GitHubError::Fault {
-                        fault: fault::Fault::new(fault::Code::ProcessFailed, fault::Basis::Runtime),
-                        status: e.raw_os_error().map(fault::StatusDetail::OsError),
-                        evidence: None,
-                    });
-                }
-            }
-        };
-        let stdout_cap = out_handle
-            .and_then(|h| h.join().ok())
-            .unwrap_or_else(|| fault::Capture::with_defaults().finish(fault::CaptureEnd::ReadFailed));
-        let stderr_cap = err_handle
-            .and_then(|h| h.join().ok())
-            .unwrap_or_else(|| fault::Capture::with_defaults().finish(fault::CaptureEnd::ReadFailed));
-        if !status.success() {
-            return Err(classify_gh_nonzero(status.code(), stdout_cap, stderr_cap));
-        }
-        let Some(exact_stdout) = stdout_cap.complete_bytes() else {
-            let ev_ref = store_local_gh_evidence(stdout_cap, stderr_cap, status.code(), None);
-            return Err(GitHubError::Fault {
-                fault: fault::Fault::new(fault::Code::InputTooLarge, fault::Basis::Runtime),
-                status: status.code().map(fault::StatusDetail::ExitCode),
-                evidence: Some(ev_ref),
-            });
-        };
-        serde_json::from_slice(&exact_stdout).map_err(|_| {
-            let ev_ref = store_local_gh_evidence(stdout_cap, stderr_cap, status.code(), None);
-            GitHubError::Fault {
-                fault: fault::Fault::new(
-                    fault::Code::ProtocolInvalid,
-                    fault::Basis::StructuredProtocol,
-                ),
-                status: None,
-                evidence: Some(ev_ref),
-            }
-        })
+        run_bounded_json_command(cmd, stdin_json, Duration::from_secs(60))
     }
 }
 
@@ -681,6 +816,9 @@ mod tests {
             .evidence_ref()
             .expect("must capture local evidence ref");
         assert!(auth_err.to_string().contains(ev_ref.as_str()));
+        let auth_dump = inspect_local_gh_evidence(ev_ref.as_str()).expect("evidence stored");
+        assert!(!auth_dump.contains("ghp_SECRET123"));
+        assert!(auth_dump.contains("[REDACTED_TOKEN]"));
 
         let op = auth_err.operator_view(
             fault::PublicReference::new("pg_1").unwrap(),
@@ -717,5 +855,20 @@ mod tests {
         );
         assert_eq!(store_op.attempts()[0].component().as_str(), "Store");
         assert_eq!(store_op.primary_code(), fault::Code::Unknown);
+    }
+
+    #[test]
+    fn bounded_json_command_bounds_descendant_held_pipes() {
+        let mut cmd = std::process::Command::new("sh");
+        cmd.args(["-c", "echo '{}'; sleep 30 &"]);
+        let started = Instant::now();
+        let err = run_bounded_json_command(cmd, None, Duration::from_millis(350))
+            .expect_err("descendant holding stdout open must trigger bounded DrainDeadline");
+        assert!(
+            started.elapsed() < Duration::from_secs(3),
+            "post-exit drain must stay bounded, took {:?}",
+            started.elapsed()
+        );
+        assert_eq!(err.to_fault().code, fault::Code::DeadlineExceeded);
     }
 }

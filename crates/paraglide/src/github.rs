@@ -25,10 +25,90 @@ use crate::store::{ParaglideStore, StoreError};
 pub enum GitHubError {
     #[error("github transport error: {0}")]
     Transport(String),
+    #[error("github fault [{}]: {}", .fault.code.as_str(), .fault.descriptor().operator_message)]
+    Fault {
+        fault: fault::Fault,
+        status: Option<fault::StatusDetail>,
+    },
     #[error("invalid github repo '{0}' (expected owner/name)")]
     InvalidRepo(String),
     #[error("store error: {0}")]
     Store(#[from] StoreError),
+}
+
+impl GitHubError {
+    /// Project any GitHub bridge error into the shared domain-free [`fault::Fault`] taxonomy.
+    #[must_use]
+    pub fn to_fault(&self) -> fault::Fault {
+        match self {
+            Self::Fault { fault, .. } => *fault,
+            Self::InvalidRepo(_) => {
+                fault::Fault::new(fault::Code::InputRejected, fault::Basis::Runtime)
+            }
+            Self::Transport(_) | Self::Store(_) => {
+                fault::Fault::new(fault::Code::Unavailable, fault::Basis::Unclassified)
+            }
+        }
+    }
+
+    /// Project an operator-safe wire view (never includes raw `gh` stderr or tokens).
+    #[must_use]
+    pub fn operator_view(&self, reference: fault::PublicReference) -> fault::OperatorView {
+        let f = self.to_fault();
+        let status = match self {
+            Self::Fault { status, .. } => *status,
+            _ => None,
+        };
+        let rf = fault::RunFailure::new(
+            vec![fault::AttemptRecord {
+                component: fault::ComponentLabel::new("GitHub")
+                    .unwrap_or_else(|| unreachable!()),
+                outcome: fault::AttemptOutcome::Failed {
+                    fault: f,
+                    status,
+                    evidence: None,
+                },
+            }],
+            fault::ChainStop::NeedsOperator,
+        );
+        fault::project_operator(reference, fault::MemberState::Failed, &rf, Vec::new())
+    }
+}
+
+fn classify_gh_nonzero(exit_code: Option<i32>, stderr_bytes: &[u8]) -> GitHubError {
+    let mut cap = fault::Capture::with_defaults();
+    cap.push(stderr_bytes);
+    let stream = cap.finish(fault::CaptureEnd::Eof);
+    let lower = stream.local_lossy_preview().to_ascii_lowercase();
+    let f = if lower.contains("gh auth login")
+        || lower.contains("not logged into")
+        || lower.contains("http 401")
+        || lower.contains("bad credentials")
+    {
+        fault::Fault::new(fault::Code::AuthRejected, fault::Basis::TextHint)
+    } else if lower.contains("http 429")
+        || lower.contains("api rate limit")
+        || lower.contains("secondary rate limit")
+    {
+        fault::Fault::new(fault::Code::RateLimited, fault::Basis::TextHint)
+    } else if lower.contains("http 403")
+        || lower.contains("resource not accessible")
+        || lower.contains("must have push access")
+    {
+        fault::Fault::new(fault::Code::AccessDenied, fault::Basis::TextHint)
+    } else if lower.contains("http 500")
+        || lower.contains("http 502")
+        || lower.contains("http 503")
+        || lower.contains("http 504")
+    {
+        fault::Fault::new(fault::Code::Unavailable, fault::Basis::TextHint)
+    } else {
+        fault::Fault::new(fault::Code::ProcessFailed, fault::Basis::Unclassified)
+    };
+    GitHubError::Fault {
+        fault: f,
+        status: exit_code.map(fault::StatusDetail::ExitCode),
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -94,30 +174,30 @@ impl LiveGitHubTransport {
         }
         cmd.stdout(std::process::Stdio::piped());
         cmd.stderr(std::process::Stdio::piped());
-        let mut child = cmd
-            .spawn()
-            .map_err(|e| GitHubError::Transport(format!("failed to invoke `gh`: {e}")))?;
+        let mut child = cmd.spawn().map_err(|e| {
+            let (fault, status) = fault::classify_spawn_error(&e);
+            GitHubError::Fault { fault, status }
+        })?;
         if let Some(body) = stdin_json {
             use std::io::Write;
             if let Some(mut stdin) = child.stdin.take() {
-                stdin
-                    .write_all(body.as_bytes())
-                    .map_err(|e| GitHubError::Transport(format!("failed writing gh stdin: {e}")))?;
+                stdin.write_all(body.as_bytes()).map_err(|e| GitHubError::Fault {
+                    fault: fault::Fault::new(fault::Code::ProcessFailed, fault::Basis::Runtime),
+                    status: e.raw_os_error().map(fault::StatusDetail::OsError),
+                })?;
             }
         }
-        let output = child
-            .wait_with_output()
-            .map_err(|e| GitHubError::Transport(format!("gh wait error: {e}")))?;
+        let output = child.wait_with_output().map_err(|e| GitHubError::Fault {
+            fault: fault::Fault::new(fault::Code::ProcessFailed, fault::Basis::Runtime),
+            status: e.raw_os_error().map(fault::StatusDetail::OsError),
+        })?;
         if !output.status.success() {
-            let stderr = String::from_utf8_lossy(&output.stderr);
-            return Err(GitHubError::Transport(format!(
-                "gh exited with {}: {}",
-                output.status,
-                stderr.trim()
-            )));
+            return Err(classify_gh_nonzero(output.status.code(), &output.stderr));
         }
-        serde_json::from_slice(&output.stdout)
-            .map_err(|e| GitHubError::Transport(format!("invalid gh json response: {e}")))
+        serde_json::from_slice(&output.stdout).map_err(|_| GitHubError::Fault {
+            fault: fault::Fault::new(fault::Code::ProtocolInvalid, fault::Basis::StructuredProtocol),
+            status: None,
+        })
     }
 }
 
@@ -409,4 +489,33 @@ pub fn spawn_github_reconciler(
             }
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gh_nonzero_classifies_auth_rate_limit_access_and_never_leaks_stderr() {
+        let auth_err = classify_gh_nonzero(
+            Some(1),
+            b"gh: To get started with GitHub CLI, please run:  gh auth login (token ghp_SECRET123)",
+        );
+        assert_eq!(auth_err.to_fault().code, fault::Code::AuthRejected);
+        assert_eq!(auth_err.to_fault().basis, fault::Basis::TextHint);
+        assert!(!auth_err.to_string().contains("ghp_SECRET123"));
+
+        let op = auth_err.operator_view(fault::PublicReference::new("pg_1").unwrap());
+        assert_eq!(op.primary_code(), fault::Code::AuthRejected);
+        assert_eq!(
+            op.attempts()[0].status(),
+            Some(fault::StatusDetail::ExitCode(1))
+        );
+
+        let rl_err = classify_gh_nonzero(Some(1), b"gh: API rate limit exceeded (HTTP 429)");
+        assert_eq!(rl_err.to_fault().code, fault::Code::RateLimited);
+
+        let perm_err = classify_gh_nonzero(Some(1), b"gh: Resource not accessible by integration (HTTP 403)");
+        assert_eq!(perm_err.to_fault().code, fault::Code::AccessDenied);
+    }
 }

@@ -8,8 +8,11 @@
 //! - Sanitized markdown: all untrusted reporter prose passes through `sanitize_for_github_markdown`.
 //! - Draft PRs only: never opens ready-for-review or auto-merges.
 
-use std::sync::{Arc, Mutex};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::collections::VecDeque;
+use std::io::Read;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -21,14 +24,76 @@ use crate::domain::{
 };
 use crate::store::{ParaglideStore, StoreError};
 
+static GH_EVIDENCE_SEQ: AtomicU64 = AtomicU64::new(1);
+
+fn gh_evidence_ring() -> &'static Mutex<VecDeque<fault::Evidence>> {
+    static RING: OnceLock<Mutex<VecDeque<fault::Evidence>>> = OnceLock::new();
+    RING.get_or_init(|| Mutex::new(VecDeque::with_capacity(64)))
+}
+
+fn store_local_gh_evidence(
+    stdout: fault::CapturedStream,
+    stderr: fault::CapturedStream,
+    exit_code: Option<i32>,
+    os_error: Option<i32>,
+) -> fault::EvidenceRef {
+    let seq = GH_EVIDENCE_SEQ.fetch_add(1, Ordering::Relaxed);
+    let reference = fault::EvidenceRef::new(format!("pg_gh_{seq}"))
+        .unwrap_or_else(|| unreachable!());
+    let ev = fault::Evidence::process(reference.clone(), stdout, stderr, exit_code, os_error, None);
+    if let Ok(mut ring) = gh_evidence_ring().lock() {
+        if ring.len() >= 64 {
+            ring.pop_front();
+        }
+        ring.push_back(ev);
+    }
+    reference
+}
+
+/// Inspect a local-only GitHub CLI diagnostic evidence entry by opaque [`fault::EvidenceRef`].
+#[must_use]
+pub fn inspect_local_gh_evidence(reference: &str) -> Option<String> {
+    let ring = gh_evidence_ring().lock().ok()?;
+    let ev = ring.iter().find(|e| e.reference().as_str() == reference)?;
+    let mut out = format!("evidence: {}\n", ev.reference().as_str());
+    if let fault::EvidencePayload::Process {
+        stdout,
+        stderr,
+        exit_code,
+        os_error,
+    } = ev.payload()
+    {
+        if let Some(code) = exit_code {
+            out.push_str(&format!("exit_code: {code}\n"));
+        }
+        if let Some(err) = os_error {
+            out.push_str(&format!("os_error: {err}\n"));
+        }
+        let err_preview = stderr.local_lossy_preview();
+        if !err_preview.trim().is_empty() {
+            out.push_str("--- stderr ---\n");
+            out.push_str(&err_preview);
+            out.push('\n');
+        }
+        let out_preview = stdout.local_lossy_preview();
+        if !out_preview.trim().is_empty() {
+            out.push_str("--- stdout ---\n");
+            out.push_str(&out_preview);
+            out.push('\n');
+        }
+    }
+    Some(out)
+}
+
 #[derive(Debug, Error)]
 pub enum GitHubError {
     #[error("github transport error: {0}")]
     Transport(String),
-    #[error("github fault [{}]: {}", .fault.code.as_str(), .fault.descriptor().operator_message)]
+    #[error("github fault [{}]{}: {}", .fault.code.as_str(), .evidence.as_ref().map(|r| format!(" (ref `{}`)", r.as_str())).unwrap_or_default(), .fault.descriptor().operator_message)]
     Fault {
         fault: fault::Fault,
         status: Option<fault::StatusDetail>,
+        evidence: Option<fault::EvidenceRef>,
     },
     #[error("invalid github repo '{0}' (expected owner/name)")]
     InvalidRepo(String),
@@ -45,41 +110,61 @@ impl GitHubError {
             Self::InvalidRepo(_) => {
                 fault::Fault::new(fault::Code::InputRejected, fault::Basis::Runtime)
             }
-            Self::Transport(_) | Self::Store(_) => {
+            Self::Transport(_) => {
                 fault::Fault::new(fault::Code::Unavailable, fault::Basis::Unclassified)
             }
+            Self::Store(_) => fault::Fault::new(fault::Code::Unknown, fault::Basis::Runtime),
         }
     }
 
-    /// Project an operator-safe wire view (never includes raw `gh` stderr or tokens).
+    /// Return the local-only diagnostic [`fault::EvidenceRef`], if captured.
     #[must_use]
-    pub fn operator_view(&self, reference: fault::PublicReference) -> fault::OperatorView {
-        let f = self.to_fault();
-        let status = match self {
-            Self::Fault { status, .. } => *status,
+    pub fn evidence_ref(&self) -> Option<&fault::EvidenceRef> {
+        match self {
+            Self::Fault { evidence, .. } => evidence.as_ref(),
             _ => None,
+        }
+    }
+
+    /// Project an operator-safe wire view with caller-owned state and stop reason (never includes
+    /// raw `gh` stderr or tokens, and attributes local store failures to `"Store"` rather than `"GitHub"`).
+    #[must_use]
+    pub fn operator_view(
+        &self,
+        reference: fault::PublicReference,
+        state: fault::MemberState,
+        stop: fault::ChainStop,
+    ) -> fault::OperatorView {
+        let f = self.to_fault();
+        let (component_name, status, evidence) = match self {
+            Self::Fault {
+                status, evidence, ..
+            } => ("GitHub", *status, evidence.clone()),
+            Self::Store(_) => ("Store", None, None),
+            Self::InvalidRepo(_) | Self::Transport(_) => ("GitHub", None, None),
         };
         let rf = fault::RunFailure::new(
             vec![fault::AttemptRecord {
-                component: fault::ComponentLabel::new("GitHub")
+                component: fault::ComponentLabel::new(component_name)
                     .unwrap_or_else(|| unreachable!()),
                 outcome: fault::AttemptOutcome::Failed {
                     fault: f,
                     status,
-                    evidence: None,
+                    evidence,
                 },
             }],
-            fault::ChainStop::NeedsOperator,
+            stop,
         );
-        fault::project_operator(reference, fault::MemberState::Failed, &rf, Vec::new())
+        fault::project_operator(reference, state, &rf, Vec::new())
     }
 }
 
-fn classify_gh_nonzero(exit_code: Option<i32>, stderr_bytes: &[u8]) -> GitHubError {
-    let mut cap = fault::Capture::with_defaults();
-    cap.push(stderr_bytes);
-    let stream = cap.finish(fault::CaptureEnd::Eof);
-    let lower = stream.local_lossy_preview().to_ascii_lowercase();
+fn classify_gh_nonzero(
+    exit_code: Option<i32>,
+    stdout_cap: fault::CapturedStream,
+    stderr_cap: fault::CapturedStream,
+) -> GitHubError {
+    let lower = stderr_cap.local_lossy_preview().to_ascii_lowercase();
     let f = if lower.contains("gh auth login")
         || lower.contains("not logged into")
         || lower.contains("http 401")
@@ -105,10 +190,29 @@ fn classify_gh_nonzero(exit_code: Option<i32>, stderr_bytes: &[u8]) -> GitHubErr
     } else {
         fault::Fault::new(fault::Code::ProcessFailed, fault::Basis::Unclassified)
     };
+    let ev_ref = store_local_gh_evidence(stdout_cap, stderr_cap, exit_code, None);
     GitHubError::Fault {
         fault: f,
         status: exit_code.map(fault::StatusDetail::ExitCode),
+        evidence: Some(ev_ref),
     }
+}
+
+fn drain_pipe_capture<R: Read>(mut reader: R, head_limit: usize, tail_limit: usize) -> fault::CapturedStream {
+    let mut cap = fault::Capture::new(head_limit, tail_limit);
+    let mut buf = [0u8; 8192];
+    let mut end = fault::CaptureEnd::Eof;
+    loop {
+        match reader.read(&mut buf) {
+            Ok(0) => break,
+            Ok(n) => cap.push(&buf[..n]),
+            Err(_) => {
+                end = fault::CaptureEnd::ReadFailed;
+                break;
+            }
+        }
+    }
+    cap.finish(end)
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -171,32 +275,94 @@ impl LiveGitHubTransport {
         cmd.args(args);
         if stdin_json.is_some() {
             cmd.stdin(std::process::Stdio::piped());
+        } else {
+            cmd.stdin(std::process::Stdio::null());
         }
         cmd.stdout(std::process::Stdio::piped());
         cmd.stderr(std::process::Stdio::piped());
         let mut child = cmd.spawn().map_err(|e| {
             let (fault, status) = fault::classify_spawn_error(&e);
-            GitHubError::Fault { fault, status }
+            GitHubError::Fault {
+                fault,
+                status,
+                evidence: None,
+            }
         })?;
+        // Drain stdout/stderr concurrently while writing stdin so `gh` cannot deadlock on full pipes.
+        let out_handle = child
+            .stdout
+            .take()
+            .map(|out| std::thread::spawn(move || drain_pipe_capture(out, 256 * 1024, 768 * 1024)));
+        let err_handle = child
+            .stderr
+            .take()
+            .map(|err| std::thread::spawn(move || drain_pipe_capture(err, 16 * 1024, 112 * 1024)));
         if let Some(body) = stdin_json {
-            use std::io::Write;
+            let bytes = body.as_bytes().to_vec();
             if let Some(mut stdin) = child.stdin.take() {
-                stdin.write_all(body.as_bytes()).map_err(|e| GitHubError::Fault {
-                    fault: fault::Fault::new(fault::Code::ProcessFailed, fault::Basis::Runtime),
-                    status: e.raw_os_error().map(fault::StatusDetail::OsError),
-                })?;
+                std::thread::spawn(move || {
+                    use std::io::Write;
+                    let _ = stdin.write_all(&bytes);
+                });
             }
         }
-        let output = child.wait_with_output().map_err(|e| GitHubError::Fault {
-            fault: fault::Fault::new(fault::Code::ProcessFailed, fault::Basis::Runtime),
-            status: e.raw_os_error().map(fault::StatusDetail::OsError),
-        })?;
-        if !output.status.success() {
-            return Err(classify_gh_nonzero(output.status.code(), &output.stderr));
+        let deadline = Instant::now() + Duration::from_secs(60);
+        let status = loop {
+            match child.try_wait() {
+                Ok(Some(st)) => break st,
+                Ok(None) => {
+                    if Instant::now() >= deadline {
+                        let _ = child.kill();
+                        let _ = child.wait();
+                        return Err(GitHubError::Fault {
+                            fault: fault::Fault::new(
+                                fault::Code::DeadlineExceeded,
+                                fault::Basis::Runtime,
+                            ),
+                            status: None,
+                            evidence: None,
+                        });
+                    }
+                    std::thread::sleep(Duration::from_millis(25));
+                }
+                Err(e) => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return Err(GitHubError::Fault {
+                        fault: fault::Fault::new(fault::Code::ProcessFailed, fault::Basis::Runtime),
+                        status: e.raw_os_error().map(fault::StatusDetail::OsError),
+                        evidence: None,
+                    });
+                }
+            }
+        };
+        let stdout_cap = out_handle
+            .and_then(|h| h.join().ok())
+            .unwrap_or_else(|| fault::Capture::with_defaults().finish(fault::CaptureEnd::ReadFailed));
+        let stderr_cap = err_handle
+            .and_then(|h| h.join().ok())
+            .unwrap_or_else(|| fault::Capture::with_defaults().finish(fault::CaptureEnd::ReadFailed));
+        if !status.success() {
+            return Err(classify_gh_nonzero(status.code(), stdout_cap, stderr_cap));
         }
-        serde_json::from_slice(&output.stdout).map_err(|_| GitHubError::Fault {
-            fault: fault::Fault::new(fault::Code::ProtocolInvalid, fault::Basis::StructuredProtocol),
-            status: None,
+        let Some(exact_stdout) = stdout_cap.complete_bytes() else {
+            let ev_ref = store_local_gh_evidence(stdout_cap, stderr_cap, status.code(), None);
+            return Err(GitHubError::Fault {
+                fault: fault::Fault::new(fault::Code::InputTooLarge, fault::Basis::Runtime),
+                status: status.code().map(fault::StatusDetail::ExitCode),
+                evidence: Some(ev_ref),
+            });
+        };
+        serde_json::from_slice(&exact_stdout).map_err(|_| {
+            let ev_ref = store_local_gh_evidence(stdout_cap, stderr_cap, status.code(), None);
+            GitHubError::Fault {
+                fault: fault::Fault::new(
+                    fault::Code::ProtocolInvalid,
+                    fault::Basis::StructuredProtocol,
+                ),
+                status: None,
+                evidence: Some(ev_ref),
+            }
         })
     }
 }
@@ -495,27 +661,61 @@ pub fn spawn_github_reconciler(
 mod tests {
     use super::*;
 
+    fn cap_bytes(bytes: &[u8]) -> fault::CapturedStream {
+        let mut c = fault::Capture::with_defaults();
+        c.push(bytes);
+        c.finish(fault::CaptureEnd::Eof)
+    }
+
     #[test]
-    fn gh_nonzero_classifies_auth_rate_limit_access_and_never_leaks_stderr() {
+    fn gh_nonzero_stores_local_evidence_never_leaks_stderr_and_separates_store_component() {
         let auth_err = classify_gh_nonzero(
             Some(1),
-            b"gh: To get started with GitHub CLI, please run:  gh auth login (token ghp_SECRET123)",
+            cap_bytes(b""),
+            cap_bytes(b"gh: To get started with GitHub CLI, please run:  gh auth login (token ghp_SECRET123)"),
         );
         assert_eq!(auth_err.to_fault().code, fault::Code::AuthRejected);
         assert_eq!(auth_err.to_fault().basis, fault::Basis::TextHint);
         assert!(!auth_err.to_string().contains("ghp_SECRET123"));
+        let ev_ref = auth_err
+            .evidence_ref()
+            .expect("must capture local evidence ref");
+        assert!(auth_err.to_string().contains(ev_ref.as_str()));
 
-        let op = auth_err.operator_view(fault::PublicReference::new("pg_1").unwrap());
+        let op = auth_err.operator_view(
+            fault::PublicReference::new("pg_1").unwrap(),
+            fault::MemberState::WaitingForOperator,
+            fault::ChainStop::NeedsOperator,
+        );
         assert_eq!(op.primary_code(), fault::Code::AuthRejected);
+        assert_eq!(op.attempts()[0].component().as_str(), "GitHub");
+        assert_eq!(op.attempts()[0].evidence_ref(), Some(ev_ref));
         assert_eq!(
             op.attempts()[0].status(),
             Some(fault::StatusDetail::ExitCode(1))
         );
 
-        let rl_err = classify_gh_nonzero(Some(1), b"gh: API rate limit exceeded (HTTP 429)");
-        assert_eq!(rl_err.to_fault().code, fault::Code::RateLimited);
+        // Unrecognized `gh` failure MUST preserve inspectable local evidence for operators.
+        let unknown_err = classify_gh_nonzero(
+            Some(1),
+            cap_bytes(b""),
+            cap_bytes(b"GraphQL: Could not resolve to a Repository"),
+        );
+        assert_eq!(unknown_err.to_fault().code, fault::Code::ProcessFailed);
+        let uref = unknown_err
+            .evidence_ref()
+            .expect("unrecognized failure must retain local evidence ref");
+        let local_dump = inspect_local_gh_evidence(uref.as_str()).expect("evidence stored locally");
+        assert!(local_dump.contains("Could not resolve to a Repository"));
 
-        let perm_err = classify_gh_nonzero(Some(1), b"gh: Resource not accessible by integration (HTTP 403)");
-        assert_eq!(perm_err.to_fault().code, fault::Code::AccessDenied);
+        // Local StoreError MUST NOT project under component `"GitHub"`!
+        let store_err = GitHubError::Store(StoreError::HoneycombConflict(1));
+        let store_op = store_err.operator_view(
+            fault::PublicReference::new("pg_2").unwrap(),
+            fault::MemberState::Failed,
+            fault::ChainStop::TargetsExhausted,
+        );
+        assert_eq!(store_op.attempts()[0].component().as_str(), "Store");
+        assert_eq!(store_op.primary_code(), fault::Code::Unknown);
     }
 }

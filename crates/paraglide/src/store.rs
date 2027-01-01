@@ -253,6 +253,13 @@ impl ParaglideStore {
                 principal_key TEXT PRIMARY KEY NOT NULL,
                 revoked_at    INTEGER NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS paraglide_github_post_intents (
+                case_id       TEXT PRIMARY KEY NOT NULL,
+                state         TEXT NOT NULL,
+                reason        TEXT,
+                updated_at    INTEGER NOT NULL
+            );
             ",
         )?;
         Ok(())
@@ -1771,6 +1778,56 @@ impl ParaglideStore {
         Ok(rows)
     }
 
+    /// Durably record that a non-idempotent GitHub issue POST is about to execute for `case_id`.
+    /// If the process crashes or the POST fails ambiguously, restarts see this row and refuse to
+    /// issue a duplicate POST without first confirming via read-only lookup or operator override.
+    pub fn record_github_post_attempt(&mut self, case_id: &str, now: u64) -> Result<(), StoreError> {
+        self.conn.execute(
+            "INSERT INTO paraglide_github_post_intents (case_id, state, reason, updated_at)
+             VALUES (?1, 'in_flight', NULL, ?2)
+             ON CONFLICT(case_id) DO UPDATE SET state = 'in_flight', updated_at = excluded.updated_at",
+            params![case_id, now as i64],
+        )?;
+        Ok(())
+    }
+
+    /// Durably park a case whose GitHub issue POST had an ambiguous outcome (`NeedsReconciliation`).
+    pub fn mark_github_post_needs_reconciliation(
+        &mut self,
+        case_id: &str,
+        reason: &str,
+        now: u64,
+    ) -> Result<(), StoreError> {
+        self.conn.execute(
+            "INSERT INTO paraglide_github_post_intents (case_id, state, reason, updated_at)
+             VALUES (?1, 'needs_reconciliation', ?2, ?3)
+             ON CONFLICT(case_id) DO UPDATE
+               SET state = 'needs_reconciliation', reason = excluded.reason, updated_at = excluded.updated_at",
+            params![case_id, reason, now as i64],
+        )?;
+        Ok(())
+    }
+
+    /// Clear an in-flight POST intent strictly when an authoritative pre-network failure proved
+    /// no remote side effect could have occurred.
+    pub fn clear_github_post_attempt(&mut self, case_id: &str) -> Result<(), StoreError> {
+        self.conn.execute(
+            "DELETE FROM paraglide_github_post_intents WHERE case_id = ?1",
+            params![case_id],
+        )?;
+        Ok(())
+    }
+
+    /// True if `case_id` already attempted a GitHub issue POST that has not yet been reconciled.
+    pub fn has_unreconciled_github_post(&self, case_id: &str) -> Result<bool, StoreError> {
+        let count: i64 = self.conn.query_row(
+            "SELECT COUNT(1) FROM paraglide_github_post_intents WHERE case_id = ?1",
+            params![case_id],
+            |r| r.get(0),
+        )?;
+        Ok(count > 0)
+    }
+
     /// Completes/reconciles a GitHub issue create intent inside Honeycomb outbox + case ref atomically.
     pub fn reconcile_github_issue(
         &mut self,
@@ -1792,6 +1849,10 @@ impl ParaglideStore {
             "UPDATE honeycomb_outbox SET acked = 1
              WHERE room_id = ?1 AND kind_json LIKE '%EntryAppended%'",
             params![room_id_for_case(case_id).as_str()],
+        )?;
+        tx.execute(
+            "DELETE FROM paraglide_github_post_intents WHERE case_id = ?1",
+            params![case_id],
         )?;
         tx.commit()?;
         Ok(())

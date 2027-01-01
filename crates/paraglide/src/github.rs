@@ -543,11 +543,16 @@ impl GitHubTransport for LiveGitHubTransport {
         let encoded_q = urlencoding_minimal(&q);
         let endpoint = format!("search/issues?q={encoded_q}&per_page=5");
         let val = self.run_gh_json(&["api", &endpoint], None)?;
-        let items = val
-            .get("items")
-            .and_then(|v| v.as_array())
-            .cloned()
-            .unwrap_or_default();
+        let Some(items) = val.get("items").and_then(|v| v.as_array()) else {
+            return Err(GitHubError::Fault {
+                fault: fault::Fault::new(
+                    fault::Code::ProtocolInvalid,
+                    fault::Basis::StructuredProtocol,
+                ),
+                status: None,
+                evidence: None,
+            });
+        };
         for item in items {
             let body = item.get("body").and_then(|v| v.as_str()).unwrap_or("");
             if body.contains(marker) {
@@ -718,16 +723,12 @@ fn format_issue_payload(
     }
 }
 
-/// Crash-safely reconciles all pending `EntryAppended` Honeycomb outbox intents into real GitHub Issues.
-/// Skips `local/dev` placeholder repos so local-only vibe-coding never tries to hit GitHub.
-pub fn reconcile_pending_github_issues(
-    store: &mut ParaglideStore,
-    transport: &dyn GitHubTransport,
+fn build_pending_work_items(
+    store: &ParaglideStore,
     repo_override: Option<&str>,
-    now: u64,
-) -> Result<Vec<GitHubIssueRef>, GitHubError> {
+) -> Result<Vec<PendingReconcileWork>, GitHubError> {
     let pending = store.pending_github_issue_creates()?;
-    let mut synced = Vec::new();
+    let mut items = Vec::new();
     for intent in pending {
         let Some(bundle) = store.get_case_bundle(&intent.case_id)? else {
             continue;
@@ -741,32 +742,141 @@ pub fn reconcile_pending_github_issues(
         let Some(first_sub) = bundle.submissions.first() else {
             continue;
         };
+        let target_summary = first_sub.capture.targets.first().map(|t| {
+            let parts: Vec<&str> = [
+                t.src_hint.as_deref(),
+                t.pc_id.as_deref(),
+                t.selector.as_deref(),
+            ]
+            .into_iter()
+            .flatten()
+            .collect();
+            parts.join(" · ")
+        });
+        let req = format_issue_payload(
+            &bundle.case,
+            repo,
+            first_sub,
+            target_summary.as_deref().filter(|s| !s.is_empty()),
+        );
+        let prior_post_unreconciled = store.has_unreconciled_github_post(&bundle.case.case_id)?;
+        items.push(PendingReconcileWork {
+            case_id: bundle.case.case_id,
+            repo: repo.to_string(),
+            marker: intent.marker,
+            req,
+            prior_post_unreconciled,
+        });
+    }
+    Ok(items)
+}
 
-        let issue = match transport.find_issue_by_marker(repo, &intent.marker)? {
-            Some(existing) => existing,
-            None => {
-                let target_summary = first_sub.capture.targets.first().map(|t| {
-                    let parts: Vec<&str> = [
-                        t.src_hint.as_deref(),
-                        t.pc_id.as_deref(),
-                        t.selector.as_deref(),
-                    ]
-                    .into_iter()
-                    .flatten()
-                    .collect();
-                    parts.join(" · ")
-                });
-                let req = format_issue_payload(
-                    &bundle.case,
-                    repo,
-                    first_sub,
-                    target_summary.as_deref().filter(|s| !s.is_empty()),
+/// Strictly authoritative pre-network faults where zero remote POST could have committed.
+/// Advisory `Basis::TextHint` classifications NEVER exempt a POST from `NeedsReconciliation`.
+fn is_proven_pre_commit_fault(f: fault::Fault) -> bool {
+    f.is_authoritative()
+        && matches!(
+            f.code,
+            fault::Code::InputRejected | fault::Code::LaunchMissing | fault::Code::AuthMissing
+        )
+}
+
+/// Crash-safely reconciles all pending `EntryAppended` Honeycomb outbox intents into real GitHub Issues.
+/// Skips `local/dev` placeholder repos so local-only vibe-coding never tries to hit GitHub, durably
+/// records each POST attempt before calling `create_issue` so restarts never double-POST, and isolates
+/// per-case failures so one bad intent cannot starve later intents.
+pub fn reconcile_pending_github_issues(
+    store: &mut ParaglideStore,
+    transport: &dyn GitHubTransport,
+    repo_override: Option<&str>,
+    now: u64,
+) -> Result<Vec<GitHubIssueRef>, GitHubError> {
+    let work_items = build_pending_work_items(store, repo_override)?;
+    let mut synced = Vec::new();
+    for item in work_items {
+        let existing = match transport.find_issue_by_marker(&item.repo, &item.marker) {
+            Ok(found) => found,
+            Err(err) => {
+                let f = err.to_fault();
+                eprintln!(
+                    "paraglide github: lookup error for case `{}` [{}]: {err}",
+                    item.case_id,
+                    f.code.as_str()
                 );
-                transport.create_issue(&req)?
+                if f.is_authoritative()
+                    && matches!(
+                        f.descriptor().lasts,
+                        fault::Lasts::UntilFixed | fault::Lasts::ForRetryAfter
+                    )
+                {
+                    break;
+                }
+                continue;
             }
         };
 
-        store.reconcile_github_issue(&bundle.case.case_id, issue.clone(), now)?;
+        let issue = match existing {
+            Some(found) => found,
+            None => {
+                if item.prior_post_unreconciled {
+                    eprintln!(
+                        "paraglide github: case `{}` has a prior unreconciled POST; skipping duplicate create_issue until lookup finds it or an operator reconciles",
+                        item.case_id
+                    );
+                    continue;
+                }
+                store.record_github_post_attempt(&item.case_id, now)?;
+                match transport.create_issue(&item.req) {
+                    Ok(created) => created,
+                    Err(err) => {
+                        let f = err.to_fault();
+                        let decision = fault::decide_next(
+                            f,
+                            fault::RecoveryInput {
+                                replay_safety: fault::ReplaySafety::NeedsReconciliation,
+                                has_next_eligible_target: false,
+                                remaining_backoff_budget_ms: 0,
+                                default_backoff_ms: 10_000,
+                                same_target_retries_left: 0,
+                                policy: fault::RecoveryPolicy::operator_managed(),
+                            },
+                        );
+                        eprintln!(
+                            "paraglide github: create_issue error for case `{}` [{}] ({decision:?}): {err}",
+                            item.case_id,
+                            f.code.as_str()
+                        );
+                        if is_proven_pre_commit_fault(f) {
+                            let _ = store.clear_github_post_attempt(&item.case_id);
+                        } else {
+                            let _ = store.mark_github_post_needs_reconciliation(
+                                &item.case_id,
+                                f.code.as_str(),
+                                now,
+                            );
+                        }
+                        if f.is_authoritative()
+                            && matches!(
+                                f.descriptor().lasts,
+                                fault::Lasts::UntilFixed | fault::Lasts::ForRetryAfter
+                            )
+                        {
+                            break;
+                        }
+                        continue;
+                    }
+                }
+            }
+        };
+
+        if let Err(err) = store.reconcile_github_issue(&item.case_id, issue.clone(), now) {
+            let _ = store.mark_github_post_needs_reconciliation(
+                &item.case_id,
+                "local_persist_failed_after_create",
+                now,
+            );
+            return Err(err.into());
+        }
         synced.push(issue);
     }
     Ok(synced)
@@ -801,63 +911,21 @@ struct PendingReconcileWork {
     repo: String,
     marker: String,
     req: CreateIssueRequest,
+    prior_post_unreconciled: bool,
 }
 
 /// Snapshot pending GitHub issue work under a brief lock, perform network I/O strictly OUTSIDE
-/// the store mutex, enforce [`fault::ReplaySafety::NeedsReconciliation`] on ambiguous POSTs so
-/// duplicate GitHub issues are never blindly created, and isolate per-case failures so one bad
-/// case cannot starve the rest of the outbox.
+/// the store mutex, persist `in_flight` / `needs_reconciliation` durably in SQLite before any POST
+/// so restarts never create duplicate GitHub issues, and isolate per-case failures so one bad case
+/// cannot starve the rest of the outbox.
 fn reconcile_batch_unlocked(
     store: &Arc<Mutex<ParaglideStore>>,
     transport: &dyn GitHubTransport,
     repo_override: Option<&str>,
-    parked_reconcile: &mut std::collections::BTreeSet<String>,
 ) -> Result<Vec<GitHubIssueRef>, GitHubError> {
     let work_items: Vec<PendingReconcileWork> = {
         let guard = store.lock().unwrap_or_else(|e| e.into_inner());
-        let pending = guard.pending_github_issue_creates()?;
-        let mut items = Vec::new();
-        for intent in pending {
-            if parked_reconcile.contains(&intent.case_id) {
-                continue;
-            }
-            let Some(bundle) = guard.get_case_bundle(&intent.case_id)? else {
-                continue;
-            };
-            let repo = repo_override
-                .filter(|r| !r.trim().is_empty())
-                .unwrap_or(bundle.case.target_repo.as_str());
-            if repo == "local/dev" || !repo.contains('/') {
-                continue;
-            }
-            let Some(first_sub) = bundle.submissions.first() else {
-                continue;
-            };
-            let target_summary = first_sub.capture.targets.first().map(|t| {
-                let parts: Vec<&str> = [
-                    t.src_hint.as_deref(),
-                    t.pc_id.as_deref(),
-                    t.selector.as_deref(),
-                ]
-                .into_iter()
-                .flatten()
-                .collect();
-                parts.join(" · ")
-            });
-            let req = format_issue_payload(
-                &bundle.case,
-                repo,
-                first_sub,
-                target_summary.as_deref().filter(|s| !s.is_empty()),
-            );
-            items.push(PendingReconcileWork {
-                case_id: bundle.case.case_id,
-                repo: repo.to_string(),
-                marker: intent.marker,
-                req,
-            });
-        }
-        items
+        build_pending_work_items(&guard, repo_override)?
     };
 
     let mut synced = Vec::new();
@@ -866,15 +934,19 @@ fn reconcile_batch_unlocked(
             Ok(found) => found,
             Err(err) => {
                 let f = err.to_fault();
-                let desc = f.descriptor();
                 eprintln!(
                     "paraglide github: lookup error for case `{}` [{}]: {err}",
                     item.case_id,
                     f.code.as_str()
                 );
-                // Dependency-wide setup/auth/rate-limit stops abort this tick; per-case errors
-                // skip only this item so other pending intents keep moving.
-                if matches!(desc.lasts, fault::Lasts::UntilFixed | fault::Lasts::ForRetryAfter) {
+                // Only authoritative dependency-wide stops abort the tick; advisory TextHints
+                // and per-case errors skip only this item so other pending intents keep moving.
+                if f.is_authoritative()
+                    && matches!(
+                        f.descriptor().lasts,
+                        fault::Lasts::UntilFixed | fault::Lasts::ForRetryAfter
+                    )
+                {
                     break;
                 }
                 continue;
@@ -883,59 +955,73 @@ fn reconcile_batch_unlocked(
 
         let issue = match existing {
             Some(found) => found,
-            None => match transport.create_issue(&item.req) {
-                Ok(created) => created,
-                Err(err) => {
-                    let f = err.to_fault();
-                    let decision = fault::decide_next(
-                        f,
-                        fault::RecoveryInput {
-                            replay_safety: fault::ReplaySafety::NeedsReconciliation,
-                            has_next_eligible_target: false,
-                            remaining_backoff_budget_ms: 0,
-                            default_backoff_ms: 10_000,
-                            same_target_retries_left: 0,
-                            policy: fault::RecoveryPolicy::operator_managed(),
-                        },
-                    );
+            None => {
+                if item.prior_post_unreconciled {
                     eprintln!(
-                        "paraglide github: create_issue error for case `{}` [{}] ({decision:?}): {err}",
-                        item.case_id,
-                        f.code.as_str()
+                        "paraglide github: case `{}` has a prior unreconciled POST; skipping duplicate create_issue until lookup finds it or an operator reconciles",
+                        item.case_id
                     );
-                    // Fail closed against duplicate issue creation when a POST may have committed.
-                    if matches!(
-                        decision,
-                        fault::NextAction::ParkForOperator {
-                            stop: fault::ChainStop::UnsafeToReplay
-                        }
-                    ) && !matches!(
-                        f.code,
-                        fault::Code::InputRejected
-                            | fault::Code::LaunchMissing
-                            | fault::Code::AuthMissing
-                            | fault::Code::AuthRejected
-                            | fault::Code::AccessDenied
-                    ) {
-                        parked_reconcile.insert(item.case_id.clone());
-                    }
-                    if matches!(
-                        f.descriptor().lasts,
-                        fault::Lasts::UntilFixed | fault::Lasts::ForRetryAfter
-                    ) {
-                        break;
-                    }
                     continue;
                 }
-            },
+                {
+                    let mut guard = store.lock().unwrap_or_else(|e| e.into_inner());
+                    guard.record_github_post_attempt(&item.case_id, now_secs())?;
+                }
+                match transport.create_issue(&item.req) {
+                    Ok(created) => created,
+                    Err(err) => {
+                        let f = err.to_fault();
+                        let decision = fault::decide_next(
+                            f,
+                            fault::RecoveryInput {
+                                replay_safety: fault::ReplaySafety::NeedsReconciliation,
+                                has_next_eligible_target: false,
+                                remaining_backoff_budget_ms: 0,
+                                default_backoff_ms: 10_000,
+                                same_target_retries_left: 0,
+                                policy: fault::RecoveryPolicy::operator_managed(),
+                            },
+                        );
+                        eprintln!(
+                            "paraglide github: create_issue error for case `{}` [{}] ({decision:?}): {err}",
+                            item.case_id,
+                            f.code.as_str()
+                        );
+                        {
+                            let mut guard = store.lock().unwrap_or_else(|e| e.into_inner());
+                            if is_proven_pre_commit_fault(f) {
+                                let _ = guard.clear_github_post_attempt(&item.case_id);
+                            } else {
+                                let _ = guard.mark_github_post_needs_reconciliation(
+                                    &item.case_id,
+                                    f.code.as_str(),
+                                    now_secs(),
+                                );
+                            }
+                        }
+                        if f.is_authoritative()
+                            && matches!(
+                                f.descriptor().lasts,
+                                fault::Lasts::UntilFixed | fault::Lasts::ForRetryAfter
+                            )
+                        {
+                            break;
+                        }
+                        continue;
+                    }
+                }
+            }
         };
 
         let mut guard = store.lock().unwrap_or_else(|e| e.into_inner());
         if let Err(err) = guard.reconcile_github_issue(&item.case_id, issue.clone(), now_secs()) {
-            // Issue was already created remotely; park to prevent duplicate POST on retry.
-            parked_reconcile.insert(item.case_id.clone());
+            let _ = guard.mark_github_post_needs_reconciliation(
+                &item.case_id,
+                "local_persist_failed_after_create",
+                now_secs(),
+            );
             eprintln!(
-                "paraglide github: failed to persist created issue {}#{} for `{}` (parked for reconciliation): {err}",
+                "paraglide github: failed to persist created issue {}#{} for `{}` (durably parked for reconciliation): {err}",
                 issue.repo, issue.number, item.case_id
             );
             continue;
@@ -953,19 +1039,15 @@ pub fn spawn_github_reconciler(
     repo_override: Option<String>,
 ) {
     tokio::spawn(async move {
-        let parked = Arc::new(Mutex::new(std::collections::BTreeSet::<String>::new()));
         loop {
             let store_clone = store.clone();
             let transport_clone = transport.clone();
             let override_clone = repo_override.clone();
-            let parked_clone = parked.clone();
             let res = tokio::task::spawn_blocking(move || {
-                let mut parked_guard = parked_clone.lock().unwrap_or_else(|e| e.into_inner());
                 reconcile_batch_unlocked(
                     &store_clone,
                     transport_clone.as_ref(),
                     override_clone.as_deref(),
-                    &mut parked_guard,
                 )
             })
             .await;
